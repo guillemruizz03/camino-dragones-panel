@@ -1,0 +1,110 @@
+{
+  "name": "Camino de Dragones · Gmail a bandeja de entrada",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "is:unread"
+        }
+      },
+      "id": "b9d4f1c2-0001-4a00-9000-000000000001",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        300
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_N8N_CREDENTIAL_ID",
+          "name": "Gmail de pruebas"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const message = $input.first().json;\nconst payload = message.payload || {};\nconst headers = {};\nfor (const header of payload.headers || []) {\n  headers[String(header.name || '').toLowerCase()] = header.value;\n}\n\nfunction decode(data) {\n  if (!data) return '';\n  return Buffer.from(String(data).replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');\n}\n\nfunction findBody(part) {\n  if (!part) return '';\n  if (part.mimeType === 'text/plain' && part.body && part.body.data) {\n    return decode(part.body.data);\n  }\n  for (const child of part.parts || []) {\n    const found = findBody(child);\n    if (found) return found;\n  }\n  return '';\n}\n\nconst from = String(headers.from || '');\nconst match = from.match(/^(.*?)\\s*<([^>]+)>$/);\nconst receivedAt = message.internalDate\n  ? new Date(Number(message.internalDate)).toISOString()\n  : new Date().toISOString();\n\nreturn [{\n  json: {\n    externalRef: message.id,\n    subject: headers.subject || '(Sin asunto)',\n    body: findBody(payload),\n    fromName: match ? match[1].replace(/^\\\"|\\\"$/g, '').trim() : from,\n    fromEmail: match ? match[2].trim() : from,\n    receivedAt,\n    webLink: `https://mail.google.com/mail/u/0/#inbox/${message.id}`,\n    gmailThreadId: message.threadId || undefined\n  }\n}];"
+      },
+      "id": "b9d4f1c2-0002-4a00-9000-000000000002",
+      "name": "Normalizar correo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/api/inbound/communications",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.CAMINO_INBOUND_TOKEN}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b9d4f1c2-0003-4a00-9000-000000000003",
+      "name": "Registrar en el panel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalizar correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar correo": {
+      "main": [
+        [
+          {
+            "node": "Registrar en el panel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
