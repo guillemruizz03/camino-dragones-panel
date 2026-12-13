@@ -28,7 +28,7 @@ export default async function CalendarioPage({
 
       <DemoNotice>
         {isSupabase
-          ? 'Las reuniones, tareas generadas desde correos y vencimientos persisten en Supabase. No hay envío automático de invitaciones externas.'
+          ? 'Fuente Supabase seleccionada. Reuniones, tareas y vencimientos se consultan desde el repositorio; no hay sincronización con calendarios externos ni envío de invitaciones.'
           : 'Las reuniones se guardan en el almacén local del modo demo. No hay sincronización con calendarios externos ni envío de invitaciones.'}
       </DemoNotice>
 

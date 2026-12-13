@@ -12,7 +12,7 @@ import { NOT_AVAILABLE } from '@/lib/constants';
 import { relativeDaysLabel } from '@/lib/utils/date';
 import { statusTone } from '@/lib/utils/status';
 
-export function PermitsTable({ permits }: { permits: Permit[] }) {
+export function PermitsTable({ permits, isDemo = true }: { permits: Permit[]; isDemo?: boolean }) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('Todos');
   const [type, setType] = useState('Todos');
@@ -55,7 +55,7 @@ export function PermitsTable({ permits }: { permits: Permit[] }) {
 
   return (
     <Card className="overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-4">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-4 sm:p-5">
         <div className="relative min-w-52 flex-1">
           <Search
             size={15}
@@ -135,7 +135,7 @@ export function PermitsTable({ permits }: { permits: Permit[] }) {
                   <td className="px-3 py-4 sm:px-5">
                     <Link
                       href={`/expedientes/${permit.code}`}
-                      className="font-semibold text-slate-900 hover:underline"
+                      className="font-semibold text-slate-950 decoration-brand-red decoration-2 underline-offset-4 hover:underline"
                     >
                       {permit.title}
                     </Link>
@@ -190,7 +190,7 @@ export function PermitsTable({ permits }: { permits: Permit[] }) {
       )}
 
       <div className="border-t border-slate-100 px-5 py-3 text-xs text-slate-400">
-        Mostrando {rows.length} de {permits.length} expedientes ficticios
+        Mostrando {rows.length} de {permits.length} expedientes{isDemo ? ' de demostración' : ''}
       </div>
     </Card>
   );

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X } from 'lucide-react';
+import { Menu, UserRound, X } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import {
   getSectionLabel,
@@ -13,7 +13,13 @@ import {
 } from './nav-items';
 import { NotificationsBell } from './notifications-bell';
 
-export function Topbar({ isSupabase = false }: { isSupabase?: boolean }) {
+export function Topbar({
+  isSupabase = false,
+  supabaseConfigured = false,
+}: {
+  isSupabase?: boolean;
+  supabaseConfigured?: boolean;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const section = getSectionLabel(pathname);
@@ -39,12 +45,12 @@ export function Topbar({ isSupabase = false }: { isSupabase?: boolean }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="flex h-[68px] items-center justify-between gap-3 px-5 md:px-9">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
+        <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="grid size-10 place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 lg:hidden"
               aria-label="Abrir menú de navegación"
               aria-expanded={open}
               aria-controls="mobile-navigation"
@@ -66,28 +72,26 @@ export function Topbar({ isSupabase = false }: { isSupabase?: boolean }) {
               />
             </Link>
             <div className="min-w-0">
-              <p className="truncate text-xs text-slate-400">
-                Camino de Dragones / {section}
+              <p className="truncate text-xs text-slate-500">
+                Camino de Dragones <span className="px-1 text-slate-300">/</span> {section}
               </p>
-              <p className="truncate text-sm font-semibold text-slate-800">
-                {isSupabase
-                  ? 'Gestión integrada · Supabase + n8n'
-                  : 'Entorno de demostración'}
+              <p className="truncate text-[11px] font-medium text-slate-500">
+                Gestión administrativa
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5">
             <NotificationsBell />
-            <span className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500 sm:inline-flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              {isSupabase ? 'Supabase' : 'Local'}
+            <span className="hidden items-center gap-1.5 rounded-md bg-slate-50 px-2.5 py-2 text-[11px] font-medium text-slate-600 sm:inline-flex">
+              <span className={`h-1.5 w-1.5 rounded-full ${isSupabase && supabaseConfigured ? 'bg-amber-500' : 'bg-slate-400'}`} aria-hidden="true" />
+              {isSupabase ? 'Fuente Supabase' : 'Datos demo'}
             </span>
             <span
               className="grid h-8 w-8 place-items-center rounded-full bg-slate-200 text-xs font-semibold text-slate-700"
-              aria-label="Usuario de demostración"
+              aria-label="Cuenta de usuario"
             >
-              GR
+              <UserRound size={16} aria-hidden="true" />
             </span>
           </div>
         </div>
@@ -101,7 +105,7 @@ export function Topbar({ isSupabase = false }: { isSupabase?: boolean }) {
             aria-label="Cerrar menú de navegación"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl">
+          <div role="dialog" aria-modal="true" aria-label="Navegación principal" className="absolute inset-y-0 left-0 flex w-72 max-w-[88vw] flex-col bg-white shadow-[var(--shadow-menu)]">
             <div className="flex items-center justify-between border-b border-slate-100 bg-white px-5 py-4">
               <Link href="/" className="block bg-white">
                 <Image
@@ -117,7 +121,7 @@ export function Topbar({ isSupabase = false }: { isSupabase?: boolean }) {
               </Link>
               <button
                 type="button"
-                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+                  className="grid size-10 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"
                 aria-label="Cerrar menú"
                 onClick={() => setOpen(false)}
               >
@@ -139,16 +143,16 @@ export function Topbar({ isSupabase = false }: { isSupabase?: boolean }) {
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors',
+                      'flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm transition-[background-color,color] duration-150',
                       active
-                        ? 'bg-slate-900 font-medium text-white'
-                        : 'text-slate-600 hover:bg-slate-50',
+                        ? 'bg-brand-red-soft font-semibold text-brand-red-dark'
+                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950',
                     )}
                   >
                     <Icon
                       size={16}
                       strokeWidth={1.8}
-                      className={active ? 'text-slate-200' : 'text-slate-400'}
+                      className={active ? 'text-brand-red' : 'text-slate-400'}
                       aria-hidden="true"
                     />
                     <span>
@@ -156,7 +160,7 @@ export function Topbar({ isSupabase = false }: { isSupabase?: boolean }) {
                       <span
                         className={cn(
                           'block text-[11px]',
-                          active ? 'text-slate-300' : 'text-slate-400',
+                          active ? 'text-brand-red-dark/75' : 'text-slate-500',
                         )}
                       >
                         {item.description}
@@ -167,13 +171,17 @@ export function Topbar({ isSupabase = false }: { isSupabase?: boolean }) {
               })}
             </nav>
 
-            <div className="m-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                Entorno de demostración
+            <div className="m-4 border-t border-slate-200 px-2 pt-4">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+                <span className={`h-1.5 w-1.5 rounded-full ${isSupabase && supabaseConfigured ? 'bg-amber-500' : 'bg-slate-400'}`} aria-hidden="true" />
+                {isSupabase ? 'Supabase seleccionada' : 'Modo demo local'}
               </div>
               <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                Solo datos ficticios. Sin conexiones corporativas.
+                {isSupabase
+                  ? supabaseConfigured
+                    ? 'Credenciales presentes; conexión remota sin verificar.'
+                    : 'Faltan credenciales de servidor.'
+                  : 'Datos ficticios en el almacén local.'}
               </p>
             </div>
           </div>

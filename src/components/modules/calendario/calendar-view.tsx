@@ -59,13 +59,13 @@ function eventTone(kind: CalendarEvent['kind']) {
 
 function chipClass(kind: CalendarEvent['kind']): string {
   if (kind === 'Vencimiento') return 'bg-amber-50 text-amber-800';
-  if (kind === 'Reunión') return 'bg-violet-50 text-violet-800';
+  if (kind === 'Reunión') return 'bg-brand-red-soft text-brand-red-dark';
   return 'bg-sky-50 text-sky-800';
 }
 
 function dotClass(kind: CalendarEvent['kind']): string {
   if (kind === 'Vencimiento') return 'bg-amber-500';
-  if (kind === 'Reunión') return 'bg-violet-500';
+  if (kind === 'Reunión') return 'bg-brand-red';
   return 'bg-sky-500';
 }
 
@@ -264,7 +264,7 @@ export function CalendarView({
                   className={cn(
                     'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
                     mode === item.id
-                      ? 'bg-white text-slate-900 shadow-sm'
+                      ? 'bg-white text-slate-950 ring-1 ring-inset ring-slate-200'
                       : 'text-slate-500 hover:text-slate-800',
                   )}
                 >
@@ -281,7 +281,7 @@ export function CalendarView({
             <button
               type="button"
               onClick={() => move(-1)}
-              className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"
+              className="grid size-10 place-items-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50"
               aria-label="Periodo anterior"
             >
               <ChevronLeft size={16} aria-hidden="true" />
@@ -289,7 +289,7 @@ export function CalendarView({
             <button
               type="button"
               onClick={() => move(1)}
-              className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"
+              className="grid size-10 place-items-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50"
               aria-label="Periodo siguiente"
             >
               <ChevronRight size={16} aria-hidden="true" />
@@ -315,8 +315,8 @@ export function CalendarView({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-violet-500" />
+              <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-brand-red" />
               Reunión
             </span>
             <span className="inline-flex items-center gap-1.5">
@@ -367,7 +367,7 @@ export function CalendarView({
                     className={cn(
                       'min-h-16 border-b border-r border-slate-100 p-1.5 text-left align-top transition-colors sm:min-h-20 sm:p-2',
                       inMonth ? 'bg-white hover:bg-slate-50' : 'bg-slate-50/50',
-                      selected && 'ring-2 ring-inset ring-slate-800',
+                      selected && 'ring-2 ring-inset ring-brand-red',
                     )}
                   >
                     <span
@@ -377,8 +377,8 @@ export function CalendarView({
                         inMonth && 'text-slate-600',
                         isToday &&
                           !selected &&
-                          'bg-slate-900 font-semibold text-white',
-                        selected && 'bg-slate-800 font-semibold text-white',
+                          'bg-brand-red font-semibold text-white',
+                        selected && 'bg-brand-red-dark font-semibold text-white',
                       )}
                     >
                       {date.getUTCDate()}
@@ -435,7 +435,7 @@ export function CalendarView({
                     className={cn(
                       'mb-2 w-full rounded-lg px-2 py-1 text-left text-xs font-medium',
                       isToday
-                        ? 'bg-slate-900 text-white'
+                        ? 'bg-brand-red text-white'
                         : 'text-slate-600 hover:bg-slate-50',
                     )}
                   >

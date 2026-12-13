@@ -66,7 +66,7 @@ export default async function ExpedienteDetailPage({
             <button
               type="button"
               disabled
-              title="La edición estará disponible al conectar la base de datos."
+              title="La edición no está disponible en esta interfaz."
               className={buttonStyles('primary')}
             >
               <Pencil size={15} aria-hidden="true" />
@@ -77,8 +77,9 @@ export default async function ExpedienteDetailPage({
       />
 
       <DemoNotice>
-        Ficha de demostración con datos ficticios. La edición, la carga de
-        archivos y el envío de comunicaciones están deshabilitados.
+        {process.env.DATA_SOURCE === 'supabase'
+          ? 'Fuente Supabase seleccionada. La edición, la carga de archivos y el envío de comunicaciones no están disponibles en esta interfaz.'
+          : 'Ficha de demostración con datos ficticios. La edición, la carga de archivos y el envío de comunicaciones están deshabilitados.'}
       </DemoNotice>
 
       <Card className="mb-5 p-5">
@@ -196,7 +197,7 @@ export default async function ExpedienteDetailPage({
             {documents.length === 0 ? (
               <EmptyState
                 title="Sin documentación registrada"
-                description="Este expediente de demostración no tiene documentos asociados."
+                description="Este expediente no tiene documentos asociados en la fuente consultada."
               />
             ) : (
               <>
@@ -266,7 +267,7 @@ export default async function ExpedienteDetailPage({
             {communications.length === 0 ? (
               <EmptyState
                 title="Sin comunicaciones"
-                description="No hay comunicaciones ficticias asociadas a este expediente."
+                description="No hay comunicaciones asociadas a este expediente."
               />
             ) : (
               <ul className="divide-y divide-slate-100">
@@ -344,7 +345,7 @@ export default async function ExpedienteDetailPage({
             {tasks.length === 0 ? (
               <EmptyState
                 title="Sin tareas pendientes"
-                description="No hay tareas ficticias asociadas."
+                description="No hay tareas asociadas a este expediente."
               />
             ) : (
               <ul className="space-y-4 p-5">

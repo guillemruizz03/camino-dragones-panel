@@ -5,6 +5,7 @@ import {
   getMessageTemplates,
 } from '@/services/comunicaciones';
 import { getPermits } from '@/services/expedientes';
+import { getSystemRuntimeStatus } from '@/services/integraciones';
 import { CommunicationsWorkspace } from '@/components/modules/comunicaciones/communications-workspace';
 
 export default async function ComunicacionesPage({
@@ -12,14 +13,15 @@ export default async function ComunicacionesPage({
 }: {
   searchParams: Promise<{ mensaje?: string }>;
 }) {
-  const [rows, templates, permits, params] = await Promise.all([
+  const [rows, templates, permits, params, runtime] = await Promise.all([
     getCommunications(),
     getMessageTemplates(),
     getPermits(),
     searchParams,
+    getSystemRuntimeStatus(),
   ]);
 
-  const isSupabase = process.env.DATA_SOURCE === 'supabase';
+  const isSupabase = runtime.dataSource === 'supabase';
 
   return (
     <>
@@ -31,8 +33,8 @@ export default async function ComunicacionesPage({
 
       <DemoNotice>
         {isSupabase
-          ? 'Conectado a Supabase y n8n/Gmail. Las comunicaciones, asociaciones y borradores persisten en Supabase; ningún correo se envía automáticamente.'
-          : 'Gmail se conecta mediante n8n y el webhook del panel. En modo demo los mensajes se guardan en el almacén local y ningún envío sale del navegador.'}
+          ? `Fuente Supabase seleccionada · credenciales ${runtime.supabaseConfigured ? 'presentes' : 'pendientes'}. n8n ${runtime.n8nReachable ? 'responde al healthcheck' : 'no responde al healthcheck'}; token de ingesta ${runtime.inboundWebhookConfigured ? 'presente' : 'pendiente'}. Esto no verifica Gmail ni el estado de los workflows; no se envían correos.`
+          : `Modo demo local · los mensajes se guardan en el almacén local. n8n ${runtime.n8nReachable ? 'responde al healthcheck' : 'no responde al healthcheck'}; token de ingesta ${runtime.inboundWebhookConfigured ? 'presente' : 'pendiente'}. No se envían correos.`}
       </DemoNotice>
 
       <CommunicationsWorkspace

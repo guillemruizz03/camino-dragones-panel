@@ -26,15 +26,15 @@ export default async function AuditoriaPage() {
         title="Auditoría"
         description="Consulta los eventos registrados en el panel y exporta el resultado filtrado."
         actions={
-          <Badge tone={isSupabase ? 'success' : 'neutral'}>
-            {isSupabase ? 'Supabase desarrollo' : 'Registro local · demo'}
+          <Badge tone="neutral">
+            {isSupabase ? 'Fuente Supabase seleccionada' : 'Registro local · demo'}
           </Badge>
         }
       />
 
       <DemoNotice>
         {isSupabase
-          ? 'Registro persistente en Supabase (demo_audit_events). Cada ingesta, revisión, tarea, borrador y cambio de calendario queda trazado.'
+          ? 'Fuente Supabase seleccionada. Estos eventos son los que devuelve la consulta de auditoría; este estado no confirma por sí solo la disponibilidad de escrituras.'
           : 'El registro es local al modo demo. Cada cambio guarda actor, acción, entidad, fecha y detalle.'}
       </DemoNotice>
 
@@ -57,7 +57,7 @@ export default async function AuditoriaPage() {
         </Card>
       </div>
 
-      <AuditTable events={events} permits={permits} />
+      <AuditTable events={events} permits={permits} isDemo={!isSupabase} />
 
       <Card className="mt-5">
         <CardHeader

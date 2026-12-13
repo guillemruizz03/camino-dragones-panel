@@ -388,23 +388,23 @@ export function CommunicationsWorkspace({
   }
 
   const fieldClass =
-    'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-200';
+    'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-brand-red focus:outline-none focus:ring-2 focus:ring-brand-red/20';
 
   return (
     <>
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Resumen de comunicaciones" className="mb-6 grid grid-cols-2 divide-y divide-slate-200 border-y border-slate-200 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         {[
           { label: 'Pendientes de revisión', value: stats.pending, tone: 'warning' as const },
           { label: 'Revisadas', value: stats.reviewed, tone: 'success' as const },
           { label: 'Correos importados', value: stats.imported, tone: 'info' as const },
           { label: 'Registros totales', value: stats.total, tone: 'neutral' as const },
         ].map((item) => (
-          <Card key={item.label} className="flex items-center justify-between gap-3 p-4">
-            <span className="text-sm text-slate-500">{item.label}</span>
-            <Badge tone={item.tone}>{item.value}</Badge>
-          </Card>
+          <div key={item.label} className="flex min-w-0 items-center justify-between gap-2 px-3 py-4 sm:px-5">
+            <span className="text-sm text-slate-600">{item.label}</span>
+            <Badge tone={item.tone} className="tabular-nums">{item.value}</Badge>
+          </div>
         ))}
-      </div>
+      </section>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
@@ -422,7 +422,7 @@ export function CommunicationsWorkspace({
               className={cn(
                 'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
                 tab === item.id
-                  ? 'bg-white text-slate-900 shadow-sm'
+                  ? 'bg-white text-slate-950 ring-1 ring-inset ring-slate-200'
                   : 'text-slate-500 hover:text-slate-800',
               )}
             >
@@ -474,7 +474,7 @@ export function CommunicationsWorkspace({
               description="Cambia la pestaña, la clasificación o prueba otra búsqueda."
             />
           ) : (
-            <ul className="max-h-[70vh] divide-y divide-slate-100 overflow-y-auto">
+            <ul className="max-h-[42vh] divide-y divide-slate-100 overflow-y-auto sm:max-h-[50vh] xl:max-h-[70vh]">
               {filtered.map((row) => {
                 const communication = row.communication;
                 const ChannelIcon = CHANNEL_ICONS[communication.channel] ?? Mail;
@@ -493,7 +493,7 @@ export function CommunicationsWorkspace({
                       aria-pressed={active}
                       className={cn(
                         'w-full px-5 py-4 text-left transition-colors',
-                        active ? 'bg-slate-50' : 'hover:bg-slate-50/70',
+                        active ? 'bg-brand-red-soft' : 'hover:bg-slate-50',
                       )}
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">

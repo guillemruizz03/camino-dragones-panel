@@ -5,7 +5,7 @@ import { isSupabaseServerConfigured } from '@/lib/supabase/admin';
 
 export interface SystemRuntimeStatus {
   dataSource: 'demo' | 'supabase';
-  supabaseConnected: boolean;
+  supabaseConfigured: boolean;
   inboundWebhookConfigured: boolean;
   n8nUrl: string;
   n8nReachable: boolean;
@@ -32,7 +32,7 @@ async function checkN8nHealth(url: string): Promise<boolean> {
 export async function getSystemRuntimeStatus(): Promise<SystemRuntimeStatus> {
   const rawSource = process.env.DATA_SOURCE ?? 'demo';
   const dataSource = rawSource === 'supabase' ? 'supabase' : 'demo';
-  const supabaseConnected =
+  const supabaseConfigured =
     dataSource === 'supabase' && isSupabaseServerConfigured();
   const inboundWebhookConfigured = Boolean(
     process.env.INBOUND_WEBHOOK_TOKEN?.trim(),
@@ -42,7 +42,7 @@ export async function getSystemRuntimeStatus(): Promise<SystemRuntimeStatus> {
 
   return {
     dataSource,
-    supabaseConnected,
+    supabaseConfigured,
     inboundWebhookConfigured,
     n8nUrl,
     n8nReachable,
@@ -70,9 +70,9 @@ export async function getIntegrationsOverview(): Promise<IntegrationsOverview> {
       id: 'int-supabase',
       name: 'Supabase (desarrollo)',
       description: 'Base de datos PostgreSQL para expedientes, tareas, correos y auditoría.',
-      status: runtime.supabaseConnected ? 'Conectado' : 'No conectado',
-      detail: runtime.supabaseConnected
-        ? 'Lectura y escritura activas sobre tablas demo_* con clave de servidor.'
+      status: runtime.supabaseConfigured ? 'Preparada' : 'No conectado',
+      detail: runtime.supabaseConfigured
+        ? 'Credenciales de servidor presentes; disponibilidad remota no comprobada.'
         : 'Faltan variables de servidor de Supabase.',
       requirements: ['SUPABASE_URL', 'SUPABASE_SERVER_KEY'],
     },
@@ -82,7 +82,7 @@ export async function getIntegrationsOverview(): Promise<IntegrationsOverview> {
       description: 'Orquestador de recepción automática desde Gmail.',
       status: runtime.n8nReachable ? 'Conectado' : 'No conectado',
       detail: runtime.n8nReachable
-        ? `Instancia operativa en ${runtime.n8nUrl}.`
+        ? `El endpoint /healthz responde en ${runtime.n8nUrl}; no se han consultado los workflows.`
         : `No se detecta respuesta en ${runtime.n8nUrl}.`,
       requirements: ['OrbStack / Docker', 'Credencial OAuth2 de Gmail'],
     },
@@ -90,9 +90,9 @@ export async function getIntegrationsOverview(): Promise<IntegrationsOverview> {
       id: 'int-gmail-webhook',
       name: 'Gmail → Webhook del panel',
       description: 'Recepción normalizada de correos entrantes en el servidor.',
-      status: runtime.inboundWebhookConfigured ? 'Activo' : 'No conectado',
+      status: runtime.inboundWebhookConfigured ? 'Preparada' : 'No conectado',
       detail: runtime.inboundWebhookConfigured
-        ? 'Endpoint POST /api/inbound/communications protegido con token Bearer.'
+        ? 'Token Bearer presente para el endpoint POST /api/inbound/communications; emisor externo no verificado.'
         : 'Falta INBOUND_WEBHOOK_TOKEN en el servidor.',
       requirements: ['INBOUND_WEBHOOK_TOKEN'],
     },
@@ -115,10 +115,7 @@ export async function getIntegrationsOverview(): Promise<IntegrationsOverview> {
       trigger: 'Gmail Trigger (n8n) → POST /api/inbound/communications',
       safeguard:
         'Deduplicación por externalRef, token Bearer en servidor y cero envíos automáticos.',
-      status:
-        runtime.n8nReachable && runtime.inboundWebhookConfigured
-          ? 'Activo'
-          : 'Preparada',
+      status: 'Preparada',
     },
     {
       id: 'auto-deadline-tasks',
@@ -128,7 +125,7 @@ export async function getIntegrationsOverview(): Promise<IntegrationsOverview> {
       trigger: 'Ingesta de correo con plazo o requerimiento',
       safeguard:
         'Las tareas de requerimiento y subsanación se marcan con revisión humana obligatoria.',
-      status: runtime.supabaseConnected ? 'Activo' : 'Preparada',
+      status: 'Preparada',
     },
   ];
 

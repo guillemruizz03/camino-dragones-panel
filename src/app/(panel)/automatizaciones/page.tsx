@@ -18,17 +18,17 @@ import { statusTone } from '@/lib/utils/status';
 
 const FLOW = [
   {
-    title: 'Gmail → n8n',
+    title: 'Gmail → n8n (previsto)',
     description: 'Recepción y normalización de correos',
     icon: Mail,
   },
   {
-    title: 'Panel API',
+    title: 'API del panel (previsto)',
     description: 'Clasificación, plazos y asociación',
     icon: Workflow,
   },
   {
-    title: 'Supabase + revisión',
+    title: 'Supabase + revisión (previsto)',
     description: 'Persistencia, tareas y borradores',
     icon: Database,
   },
@@ -37,17 +37,14 @@ const FLOW = [
 export default async function AutomatizacionesPage() {
   const { integrations, automations, runtime } =
     await getIntegrationsOverview();
-  const n8n = integrations.find((integration) => integration.id === 'int-n8n');
-  const activeCount = automations.filter(
-    (item) => item.status === 'Activo',
-  ).length;
+  const configuredCount = automations.length;
 
   return (
     <>
       <PageHeader
         eyebrow="Integraciones"
         title="Automatizaciones"
-        description="Flujos conectados entre Gmail, n8n, Supabase y el panel, con aprobación humana y auditoría."
+        description="Estado del receptor, reglas previstas e integraciones para la gestión de permisos."
         actions={
           <button
             type="button"
@@ -62,9 +59,7 @@ export default async function AutomatizacionesPage() {
       />
 
       <DemoNotice>
-        {runtime.dataSource === 'supabase'
-          ? `Modo Supabase activo · Receptor n8n ${runtime.n8nReachable ? 'conectado' : 'no accesible'} en ${runtime.n8nUrl}. Los envíos externos siguen requiriendo aprobación humana.`
-          : 'No hay instancia de n8n conectada ni workflows activos en modo demo. Ningún flujo se ejecuta automáticamente.'}
+        {`Fuente de datos: ${runtime.dataSource === 'supabase' ? `Supabase seleccionada (credenciales ${runtime.supabaseConfigured ? 'presentes' : 'pendientes'})` : 'modo demo local'}. El endpoint n8n ${runtime.n8nReachable ? 'responde al healthcheck' : 'no responde al healthcheck'}; este control no confirma workflows activos. No se envían correos.`}
       </DemoNotice>
 
       <div className="mb-5 grid gap-5 xl:grid-cols-[1fr_1.4fr]">
@@ -73,30 +68,31 @@ export default async function AutomatizacionesPage() {
             title="Estado de n8n"
             description={
               runtime.n8nReachable
-                ? 'Instancia local en ejecución'
-                : 'Instancia local prevista'
+                ? 'Respuesta HTTP verificada en /healthz'
+                : 'Sin respuesta verificada en /healthz'
             }
             action={
-              <Badge tone={statusTone(n8n?.status ?? 'Local')}>
-                {n8n?.status ?? 'Local'}
+              <Badge tone={statusTone(runtime.n8nReachable ? 'Conectado' : 'No conectado')}>
+                {runtime.n8nReachable ? 'Responde' : 'Sin respuesta'}
               </Badge>
             }
           />
           <div className="p-5">
             <p className="text-sm text-slate-600">
-              {n8n?.detail ??
-                'Instancia local prevista. No hay workflows activos ni ejecuciones.'}
+              {runtime.n8nReachable
+                ? `El endpoint /healthz responde en ${runtime.n8nUrl}. No se ha consultado el estado de los workflows.`
+                : `No se recibió respuesta de ${runtime.n8nUrl}. La interfaz no puede confirmar ejecuciones.`}
             </p>
             <dl className="mt-5 grid grid-cols-2 gap-4">
               <div>
                 <dt className="text-xs text-slate-400">URL</dt>
                 <dd className="mt-1 text-sm text-slate-700">
-                  {runtime.n8nReachable ? runtime.n8nUrl : 'No configurada'}
+                  {runtime.n8nUrl}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-400">Flujos activos</dt>
-                <dd className="mt-1 text-sm text-slate-700">{activeCount}</dd>
+                <dt className="text-xs text-slate-400">Definiciones mostradas</dt>
+                <dd className="mt-1 text-sm text-slate-700">{configuredCount}</dd>
               </div>
               <div>
                 <dt className="text-xs text-slate-400">Webhook de ingesta</dt>
@@ -109,7 +105,7 @@ export default async function AutomatizacionesPage() {
               <div>
                 <dt className="text-xs text-slate-400">Persistencia</dt>
                 <dd className="mt-1 text-sm text-slate-700">
-                  {runtime.supabaseConnected ? 'Supabase' : 'Demo local'}
+                  {runtime.dataSource === 'supabase' ? 'Supabase seleccionada' : 'Demo local'}
                 </dd>
               </div>
             </dl>
@@ -118,8 +114,8 @@ export default async function AutomatizacionesPage() {
 
         <Card>
           <CardHeader
-            title="Arquitectura operativa"
-            description="Ingesta controlada y revisión humana"
+            title="Flujo previsto"
+            description="Esquema de referencia; no confirma workflows activos"
           />
           <div className="p-5">
             <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr_auto_1fr] sm:items-center">
@@ -159,8 +155,8 @@ export default async function AutomatizacionesPage() {
 
       <Card className="mb-5">
         <CardHeader
-          title="Flujos configurados"
-          description={`${automations.length} definiciones registradas`}
+            title="Flujos previstos"
+            description={`${automations.length} definiciones; la ejecución no se consulta desde el panel`}
         />
         <div className="grid gap-4 p-5 md:grid-cols-2">
           {automations.map((automation) => (
@@ -206,8 +202,8 @@ export default async function AutomatizacionesPage() {
       <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
         <Card>
           <CardHeader
-            title="Integraciones activas"
-            description="Resumen de servicios del panel"
+            title="Integraciones"
+            description="Estado de configuración y señales que se comprueban en este entorno"
           />
           <div className="divide-y divide-slate-100">
             {integrations.map((integration) => (

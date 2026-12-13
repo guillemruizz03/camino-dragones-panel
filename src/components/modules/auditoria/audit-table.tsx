@@ -30,9 +30,11 @@ const CATEGORY_TONE: Record<
 export function AuditTable({
   events,
   permits,
+  isDemo = true,
 }: {
   events: AuditEvent[];
   permits: Permit[];
+  isDemo?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Todas');
@@ -110,7 +112,7 @@ export function AuditTable({
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `auditoria-demo-${DEMO_TODAY}.csv`;
+    anchor.download = `auditoria-${isDemo ? 'demo-' : ''}${DEMO_TODAY}.csv`;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -262,7 +264,7 @@ export function AuditTable({
       )}
 
       <div className="border-t border-slate-100 px-5 py-3 text-xs text-slate-400">
-        Mostrando {filtered.length} de {events.length} eventos ficticios · La
+        Mostrando {filtered.length} de {events.length} eventos{isDemo ? ' de demostración' : ''} · La
         exportación se genera en el navegador
       </div>
     </Card>

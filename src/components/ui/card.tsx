@@ -11,7 +11,7 @@ export function Card({
   return (
     <section
       className={cn(
-        'rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]',
+        'rounded-[var(--radius-panel)] border border-slate-200 bg-white',
         className,
       )}
     >

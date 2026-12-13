@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { buttonStyles } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { DemoNotice } from '@/components/ui/demo-notice';
 import { PageHeader } from '@/components/ui/page-header';
 import { getPermits, getPermitStats } from '@/services/expedientes';
@@ -11,18 +10,21 @@ import { PermitsTable } from '@/components/modules/expedientes/permits-table';
 export default async function ExpedientesPage() {
   const permits = await getPermits();
   const stats = getPermitStats(permits);
+  const isSupabase = process.env.DATA_SOURCE === 'supabase';
 
   return (
     <>
       <PageHeader
         eyebrow="Gestión administrativa"
         title="Expedientes"
-        description="Consulta el estado, el responsable y los plazos de cada permiso del entorno de demostración."
+        description={isSupabase
+          ? 'Consulta el estado, el responsable y los plazos devueltos por la fuente seleccionada.'
+          : 'Consulta los datos de prueba, el estado, el responsable y los plazos de cada permiso.'}
         actions={
           <button
             type="button"
             disabled
-            title="El alta de expedientes estará disponible al conectar la base de datos."
+            title="El alta de expedientes no está disponible en esta interfaz."
             className={buttonStyles('primary')}
           >
             <Plus size={16} aria-hidden="true" />
@@ -32,11 +34,12 @@ export default async function ExpedientesPage() {
       />
 
       <DemoNotice>
-        Los expedientes son ficticios. El alta y la edición están deshabilitadas
-        hasta configurar Supabase, RLS y autenticación de servidor.
+        {isSupabase
+          ? 'Fuente Supabase seleccionada. El alta y la edición no están disponibles en esta interfaz.'
+          : 'Los expedientes son ficticios. El alta y la edición están deshabilitadas hasta configurar Supabase, RLS y autenticación de servidor.'}
       </DemoNotice>
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Resumen de expedientes" className="mb-6 grid grid-cols-2 divide-y divide-slate-200 border-y border-slate-200 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         {[
           { label: 'Total', value: stats.total, tone: 'neutral' as const },
           {
@@ -55,14 +58,14 @@ export default async function ExpedientesPage() {
             tone: 'info' as const,
           },
         ].map((item) => (
-          <Card key={item.label} className="flex items-center justify-between gap-3 p-4">
-            <span className="text-sm text-slate-500">{item.label}</span>
-            <Badge tone={item.tone}>{item.value}</Badge>
-          </Card>
+          <div key={item.label} className="flex min-w-0 items-center justify-between gap-2 px-3 py-4 sm:px-5">
+            <span className="text-sm text-slate-600">{item.label}</span>
+            <Badge tone={item.tone} className="tabular-nums">{item.value}</Badge>
+          </div>
         ))}
-      </div>
+      </section>
 
-      <PermitsTable permits={permits} />
+      <PermitsTable permits={permits} isDemo={!isSupabase} />
 
       <p className="mt-4 text-xs text-slate-400">
         ¿Necesitas el detalle de un expediente? Selecciona su título para abrir

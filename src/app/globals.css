@@ -3,10 +3,35 @@
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
+  --color-brand-red: #e3342f;
+  --color-brand-red-dark: #c62828;
+  --color-brand-red-soft: #fff0ef;
+  --color-slate-50: #f6f7f7;
+  --color-slate-100: #eceeef;
+  --color-slate-200: #dfe3e6;
+  --color-slate-300: #cbd1d5;
+  --color-slate-400: #879096;
+  --color-slate-500: #687177;
+  --color-slate-600: #4f585e;
+  --color-slate-700: #353c41;
+  --color-slate-800: #22282c;
+  --color-slate-900: #151719;
+  --color-slate-950: #090a0b;
 }
 
 :root {
   color-scheme: light;
+  --brand-ink: #111111;
+  --brand-paper: #ffffff;
+  --brand-accent: #e3342f;
+  --canvas: #f6f7f7;
+  --surface: #ffffff;
+  --text-primary: #202124;
+  --text-muted: #687177;
+  --border-subtle: #dfe3e6;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --shadow-menu: 0 16px 40px rgb(17 17 17 / 12%);
 }
 
 * {
@@ -15,8 +40,8 @@
 
 body {
   margin: 0;
-  background: #f5f7fa;
-  color: #182230;
+  background: var(--canvas);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -29,11 +54,75 @@ textarea {
   font: inherit;
 }
 
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+th {
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 :focus-visible {
-  outline: 2px solid #64748b;
-  outline-offset: 2px;
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 3px;
 }
 
 ::selection {
-  background: #dbeafe;
+  background: #f9d8d6;
+  color: var(--brand-ink);
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 0.75rem;
+  left: 0.75rem;
+  transform: translateY(-160%);
+  border-radius: var(--radius-control);
+  background: var(--brand-ink);
+  padding: 0.75rem 1rem;
+  color: var(--brand-paper);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: transform 150ms ease-out;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+body,
+button,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

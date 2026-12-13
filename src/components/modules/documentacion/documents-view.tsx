@@ -11,7 +11,7 @@ import { NOT_AVAILABLE } from '@/lib/constants';
 import { formatLongDate } from '@/lib/utils/date';
 import { statusTone } from '@/lib/utils/status';
 
-export function DocumentsView({ rows }: { rows: DocumentRow[] }) {
+export function DocumentsView({ rows, isDemo = true }: { rows: DocumentRow[]; isDemo?: boolean }) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('Todos');
   const [permitCode, setPermitCode] = useState('Todos');
@@ -178,7 +178,7 @@ export function DocumentsView({ rows }: { rows: DocumentRow[] }) {
       )}
 
       <div className="border-t border-slate-100 px-5 py-3 text-xs text-slate-400">
-        Mostrando {filtered.length} de {rows.length} documentos ficticios
+        Mostrando {filtered.length} de {rows.length} documentos{isDemo ? ' de demostración' : ''}
       </div>
     </Card>
   );

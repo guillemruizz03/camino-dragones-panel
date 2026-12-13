@@ -1,17 +1,10 @@
 import Link from 'next/link';
-import {
-  ArrowRight,
-  CalendarClock,
-  CircleAlert,
-  FolderCheck,
-  ListTodo,
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader } from '@/components/ui/card';
 import { DemoNotice } from '@/components/ui/demo-notice';
 import { PageHeader } from '@/components/ui/page-header';
 import { Progress } from '@/components/ui/progress';
-import { StatCard } from '@/components/ui/stat-card';
 import { DEMO_TODAY, NOT_AVAILABLE } from '@/lib/constants';
 import {
   formatDateTime,
@@ -22,17 +15,6 @@ import {
 import { statusTone } from '@/lib/utils/status';
 import { getDashboardData, type DashboardMetric } from '@/services/dashboard';
 import { getSystemRuntimeStatus } from '@/services/integraciones';
-
-const METRIC_ICONS = {
-  active: FolderCheck,
-  review: CircleAlert,
-  deadlines: CalendarClock,
-  tasks: ListTodo,
-} as const;
-
-function metricIcon(metric: DashboardMetric) {
-  return METRIC_ICONS[metric.id];
-}
 
 export default async function DashboardPage() {
   const [data, runtime] = await Promise.all([
@@ -52,38 +34,42 @@ export default async function DashboardPage() {
       <PageHeader
         eyebrow="Panel de control"
         title="Resumen general"
-        description={`${formatLongDate(DEMO_TODAY)} · Supervisa expedientes, plazos y actividad administrativa.`}
+        description={`${formatLongDate(DEMO_TODAY)} · Expedientes, plazos y actividad administrativa.`}
         actions={
-          <span className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600">
-            {isSupabase ? 'Supabase desarrollo · activo' : 'Solo lectura · demo'}
+          <span className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600">
+            <span className={`size-1.5 rounded-full ${isSupabase ? 'bg-amber-500' : 'bg-slate-400'}`} aria-hidden="true" />
+            {isSupabase ? 'Fuente Supabase seleccionada' : 'Datos demo · solo lectura'}
           </span>
         }
       />
 
       <DemoNotice>
         {isSupabase
-          ? 'Conectado al proyecto Supabase de desarrollo y al receptor n8n/Gmail. Los envíos externos siguen deshabilitados sin autorización humana.'
+          ? `Fuente Supabase seleccionada · credenciales ${runtime.supabaseConfigured ? 'presentes' : 'pendientes'}. La disponibilidad remota y la conexión n8n/Gmail no se deducen de esta selección.`
           : undefined}
       </DemoNotice>
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {data.metrics.map((metric) => (
-          <StatCard
-            key={metric.id}
-            label={metric.label}
-            value={metric.value}
-            hint={metric.hint}
-            icon={metricIcon(metric)}
-          />
+      <section
+        aria-label="Indicadores operativos"
+        className="mb-7 grid grid-cols-2 divide-y divide-slate-200 border-y border-slate-200 sm:grid-cols-4 sm:divide-x sm:divide-y-0"
+      >
+        {data.metrics.map((metric: DashboardMetric) => (
+          <div key={metric.id} className="min-w-0 px-3 py-4 sm:px-5 sm:py-5">
+            <p className="text-xs font-medium text-slate-500">{metric.label}</p>
+            <p className="mt-2 text-3xl font-semibold tracking-[-0.04em] tabular-nums text-slate-950">
+              {metric.value}
+            </p>
+            <p className="mt-1 text-xs leading-5 text-slate-500">{metric.hint}</p>
+          </div>
         ))}
-      </div>
+      </section>
 
       <div className="grid gap-5 xl:grid-cols-[1.65fr_1fr]">
         <div className="min-w-0 space-y-5">
           <Card>
             <CardHeader
               title="Expedientes recientes"
-              description="Permisos registrados en el entorno de prueba"
+              description={isSupabase ? 'Registros devueltos por la fuente seleccionada' : 'Permisos de demostración más recientes'}
               action={
                 <Link
                   href="/expedientes"

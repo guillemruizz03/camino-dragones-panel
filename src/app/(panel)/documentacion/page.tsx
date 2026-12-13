@@ -20,6 +20,7 @@ export default async function DocumentacionPage() {
     getDocumentChecklists(),
   ]);
   const stats = getDocumentStats(rows.map((row) => row.document));
+  const isSupabase = process.env.DATA_SOURCE === 'supabase';
 
   return (
     <>
@@ -31,7 +32,7 @@ export default async function DocumentacionPage() {
           <button
             type="button"
             disabled
-            title="La carga de archivos se habilitará al conectar el almacenamiento."
+            title="La carga de archivos no está disponible en esta interfaz."
             className={buttonStyles('primary')}
           >
             <Upload size={15} aria-hidden="true" />
@@ -41,69 +42,62 @@ export default async function DocumentacionPage() {
       />
 
       <DemoNotice>
-        No se suben ni descargan archivos en el entorno de demostración. Los
-        estados documentales son ficticios.
+        {isSupabase
+          ? 'Fuente Supabase seleccionada. Este módulo permite consultar estados, pero no carga ni descarga archivos.'
+          : 'Entorno demo: los estados documentales son ficticios. Este módulo no carga ni descarga archivos.'}
       </DemoNotice>
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Resumen documental" className="mb-6 grid grid-cols-2 divide-y divide-slate-200 border-y border-slate-200 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         {[
           { label: 'Documentos totales', value: stats.total, tone: 'neutral' as const },
           { label: 'Pendientes', value: stats.pending, tone: 'warning' as const },
           { label: 'Recibidos', value: stats.received, tone: 'info' as const },
           { label: 'Validados', value: stats.validated, tone: 'success' as const },
         ].map((item) => (
-          <Card
-            key={item.label}
-            className="flex items-center justify-between gap-3 p-4"
-          >
-            <span className="text-sm text-slate-500">{item.label}</span>
-            <Badge tone={item.tone}>{item.value}</Badge>
-          </Card>
+          <div key={item.label} className="flex min-w-0 items-center justify-between gap-2 px-3 py-4 sm:px-5">
+            <span className="text-sm text-slate-600">{item.label}</span>
+            <Badge tone={item.tone} className="tabular-nums">{item.value}</Badge>
+          </div>
         ))}
-      </div>
+      </section>
 
-      <DocumentsView rows={rows} />
+      <DocumentsView rows={rows} isDemo={!isSupabase} />
 
       <Card className="mt-5">
         <CardHeader
           title="Checklist por expediente"
           description="Documentos obligatorios validados sobre el total requerido"
         />
-        <div className="grid gap-4 p-5 md:grid-cols-3">
+        <ul className="divide-y divide-slate-100">
           {checklists.map((checklist) => (
-            <div
-              key={checklist.permit.id}
-              className="rounded-xl border border-slate-200 p-4"
-            >
-              <Link
-                href={`/expedientes/${checklist.permit.code}`}
-                className="text-sm font-medium text-slate-800 hover:underline"
-              >
-                {checklist.permit.title}
-              </Link>
-              <p className="mt-0.5 text-xs text-slate-400">
-                {checklist.permit.code}
-              </p>
+            <li key={checklist.permit.id} className="grid gap-3 px-5 py-4 md:grid-cols-[minmax(12rem,1.1fr)_minmax(12rem,1fr)_minmax(12rem,0.9fr)] md:items-center">
+              <div className="min-w-0">
+                <Link
+                  href={`/expedientes/${checklist.permit.code}`}
+                  className="text-sm font-semibold text-slate-800 decoration-brand-red underline-offset-4 hover:underline"
+                >
+                  {checklist.permit.title}
+                </Link>
+                <p className="mt-0.5 text-xs text-slate-500">{checklist.permit.code}</p>
+              </div>
               {checklist.completion === null ? (
-                <p className="mt-4 text-xs text-slate-500">
-                  {NOT_AVAILABLE} · La fuente de datos no indica qué documentos
-                  son obligatorios.
+                <p className="text-xs leading-5 text-slate-500">
+                  {NOT_AVAILABLE} · La fuente no indica qué documentos son obligatorios.
                 </p>
               ) : (
                 <Progress
                   value={checklist.completion}
                   label={`${checklist.validated} de ${checklist.required} validados`}
-                  className="mt-4"
                 />
               )}
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-                <span>{checklist.pending} pendientes</span>
-                <span>{checklist.received} recibidos</span>
-                <span>{checklist.total} documentos</span>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                <span><strong className="font-semibold text-slate-700">{checklist.pending}</strong> pendientes</span>
+                <span><strong className="font-semibold text-slate-700">{checklist.received}</strong> recibidos</span>
+                <span><strong className="font-semibold text-slate-700">{checklist.total}</strong> total</span>
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </Card>
     </>
   );
