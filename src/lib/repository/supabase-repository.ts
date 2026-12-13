@@ -96,6 +96,12 @@ const TASK_STATUS_LABELS: Record<string, string> = {
   completed: 'Completada',
 };
 
+const TASK_STATUS_TO_DB: Record<string, string> = {
+  Pendiente: 'pending',
+  'En curso': 'in_progress',
+  Completada: 'completed',
+};
+
 const CHANNEL_LABELS: Record<string, string> = {
   gmail_demo: 'Correo',
   gmail: 'Correo',
@@ -103,7 +109,9 @@ const CHANNEL_LABELS: Record<string, string> = {
 };
 
 const DIRECTION_LABELS: Record<string, string> = {
+  incoming: 'Entrante',
   inbound: 'Entrante',
+  outgoing: 'Saliente',
   outbound: 'Saliente',
   draft: 'Borrador',
 };
@@ -457,7 +465,7 @@ export function createSupabaseRepository(): DataRepository {
         permit_id: permitId ?? null,
         title: input.title,
         assigned_agent: input.assignedAgent ?? 'n8n_ingesta',
-        status: input.status ?? 'Pendiente',
+        status: TASK_STATUS_TO_DB[input.status ?? 'Pendiente'] ?? 'pending',
         due_at: dueAtIso,
         requires_human_approval: input.requiresHumanApproval ?? false,
       })
@@ -480,7 +488,7 @@ export function createSupabaseRepository(): DataRepository {
   ): Promise<Task> {
     const { data, error } = await client()
       .from('demo_tasks')
-      .update({ status })
+      .update({ status: TASK_STATUS_TO_DB[status] ?? status })
       .eq('id', id)
       .select(TASK_COLUMNS)
       .maybeSingle();
@@ -669,8 +677,8 @@ export function createSupabaseRepository(): DataRepository {
       .from('demo_communications')
       .insert({
         permit_id: permit?.id ?? null,
-        channel: 'Correo',
-        direction: 'Entrante',
+        channel: 'gmail',
+        direction: 'incoming',
         subject: input.subject,
         body: input.body ?? null,
         external_ref: input.externalRef,
@@ -722,8 +730,8 @@ export function createSupabaseRepository(): DataRepository {
       .from('demo_communications')
       .insert({
         permit_id: permit?.id ?? null,
-        channel: input.channel ?? 'Correo',
-        direction: 'Borrador',
+        channel: input.channel ?? 'gmail_demo',
+        direction: 'draft',
         subject: input.subject.trim(),
         body: input.body.trim(),
         external_ref: null,

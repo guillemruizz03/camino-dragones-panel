@@ -72,7 +72,7 @@ export default async function DocumentacionPage() {
         <div className="grid gap-4 p-5 md:grid-cols-3">
           {checklists.map((checklist) => (
             <div
-              key={checklist.permit.code}
+              key={checklist.permit.id}
               className="rounded-xl border border-slate-200 p-4"
             >
               <Link

@@ -161,6 +161,12 @@ export function extractDeadline(
     if (!deadlineISO) return;
     const contextBefore = normalized.slice(Math.max(0, index - 65), index);
     const hasCue = DEADLINE_CUE.test(contextBefore);
+
+    // Una fecha suelta no es un plazo. Solo se acepta cuando el texto cercano
+    // habla de plazo, límite, vencimiento, etc., o cuando la propia expresión
+    // es relativa ("plazo de 10 días", "dentro de 5 días").
+    if (!hasCue && baseScore < 5) return;
+
     candidates.push({
       deadlineISO,
       reason: `Plazo detectado (${matchedText.trim()})`,

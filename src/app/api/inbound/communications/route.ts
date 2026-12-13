@@ -91,6 +91,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 409 });
     }
 
+    console.error(
+      '[inbound] error:',
+      error instanceof Error ? error.message : 'unknown',
+    );
+
     return NextResponse.json(
       { error: 'No se pudo registrar el correo entrante.' },
       { status: 500 },

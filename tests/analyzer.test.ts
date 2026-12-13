@@ -72,6 +72,24 @@ describe('clasificación y análisis de correos entrantes', () => {
     ).toBe('2026-12-29');
   });
 
+  it('no interpreta una fecha suelta como plazo', () => {
+    expect(
+      extractDeadline(
+        'Confirmación de reunión técnica',
+        'La reunión se celebrará el 18 de diciembre de 2026 a las 10:00 en la sede.',
+        '2026-12-13',
+      ),
+    ).toBeUndefined();
+
+    expect(
+      extractDeadline(
+        'Resolución',
+        'Resolución de 1 de diciembre de 2026 por la que se aprueba el expediente.',
+        '2026-12-13',
+      ),
+    ).toBeUndefined();
+  });
+
   it('calcula plazos relativos en días naturales y hábiles', () => {
     // 2026-12-13 es domingo; +5 días hábiles => viernes 2026-12-18
     expect(
