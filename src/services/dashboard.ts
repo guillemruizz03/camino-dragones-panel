@@ -3,6 +3,7 @@ import type { AuditEvent, Integration, Permit, Priority, Task } from '@/types';
 import { DEMO_TODAY, UPCOMING_WINDOW_DAYS } from '@/lib/constants';
 import { getRepository } from '@/lib/repository';
 import { daysUntil } from '@/lib/utils/date';
+import { getIntegrationsOverview } from './integraciones';
 
 export interface DashboardMetric {
   id: 'active' | 'review' | 'deadlines' | 'tasks';
@@ -42,15 +43,22 @@ export interface DashboardData {
 
 export async function getDashboardData(): Promise<DashboardData> {
   const repository = getRepository();
-  const [permits, tasks, documents, integrations, auditEvents, meetings] =
-    await Promise.all([
-      repository.listPermits(),
-      repository.listTasks(),
-      repository.listDocuments(),
-      repository.listIntegrations(),
-      repository.listAuditEvents(),
-      repository.listMeetings(),
-    ]);
+  const [
+    permits,
+    tasks,
+    documents,
+    integrationsOverview,
+    auditEvents,
+    meetings,
+  ] = await Promise.all([
+    repository.listPermits(),
+    repository.listTasks(),
+    repository.listDocuments(),
+    getIntegrationsOverview(),
+    repository.listAuditEvents(),
+    repository.listMeetings(),
+  ]);
+  const integrations = integrationsOverview.integrations;
 
   const pendingTasks = tasks.filter((task) => task.status !== 'Completada');
 

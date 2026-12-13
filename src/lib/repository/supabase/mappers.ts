@@ -266,7 +266,9 @@ const CATEGORY_BY_ENTITY: Record<string, AuditCategory> = {
   documento: 'Documento',
   communication: 'Comunicación',
   comunicacion: 'Comunicación',
+  comunicación: 'Comunicación',
   integracion: 'Integración',
+  integración: 'Integración',
   integration: 'Integración',
   system: 'Sistema',
   sistema: 'Sistema',
@@ -275,7 +277,18 @@ const CATEGORY_BY_ENTITY: Record<string, AuditCategory> = {
   reunión: 'Calendario',
   calendar: 'Calendario',
   calendario: 'Calendario',
+  task: 'Expediente',
+  tarea: 'Expediente',
 };
+
+const VALID_CATEGORIES = new Set<AuditCategory>([
+  'Expediente',
+  'Documento',
+  'Comunicación',
+  'Sistema',
+  'Integración',
+  'Calendario',
+]);
 
 function summarizeDetails(details: Json | null): string {
   if (details === null) return 'Sin detalle';
@@ -291,6 +304,10 @@ function summarizeDetails(details: Json | null): string {
           : String(item),
       )
       .join(', ');
+  }
+
+  if (typeof details.detail === 'string' && details.detail.trim()) {
+    return details.detail;
   }
 
   return Object.entries(details)
@@ -323,6 +340,23 @@ export function toAuditEvent(
   const normalized = normalizeEntityType(entityType);
   const isPermit = normalized === 'permit' || normalized === 'expediente';
 
+  const detailsObj =
+    parsed.details &&
+    typeof parsed.details === 'object' &&
+    !Array.isArray(parsed.details)
+      ? parsed.details
+      : null;
+  const detailsEntityCode =
+    detailsObj && typeof detailsObj.entityCode === 'string'
+      ? detailsObj.entityCode
+      : undefined;
+  const detailsCategory =
+    detailsObj &&
+    typeof detailsObj.category === 'string' &&
+    VALID_CATEGORIES.has(detailsObj.category as AuditCategory)
+      ? (detailsObj.category as AuditCategory)
+      : undefined;
+
   return {
     id: parsed.id,
     occurredAt: parsed.created_at,
@@ -330,11 +364,12 @@ export function toAuditEvent(
     action: parsed.event_type,
     entity: entityType,
     entityCode:
-      isPermit && parsed.entity_id
+      detailsEntityCode ??
+      (isPermit && parsed.entity_id
         ? permitCodeById.get(parsed.entity_id)
-        : undefined,
+        : undefined),
     detail: summarizeDetails(parsed.details ?? null),
-    category: CATEGORY_BY_ENTITY[normalized] ?? 'Sistema',
+    category: detailsCategory ?? CATEGORY_BY_ENTITY[normalized] ?? 'Sistema',
     entityType,
     entityId: parsed.entity_id ?? undefined,
   };

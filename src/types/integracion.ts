@@ -1,4 +1,10 @@
-export type IntegrationStatus = 'Preparada' | 'No conectado' | 'Local';
+export type IntegrationStatus =
+  | 'Preparada'
+  | 'No conectado'
+  | 'Local'
+  | 'Conectado'
+  | 'Activo'
+  | 'Desactivado';
 
 export interface Integration {
   id: string;
@@ -9,7 +15,12 @@ export interface Integration {
   requirements: string[];
 }
 
-export type AutomationStatus = 'Propuesto' | 'Borrador' | 'Desactivado';
+export type AutomationStatus =
+  | 'Propuesto'
+  | 'Borrador'
+  | 'Desactivado'
+  | 'Preparada'
+  | 'Activo';
 
 export interface Automation {
   id: string;

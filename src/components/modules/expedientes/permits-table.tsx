@@ -129,7 +129,7 @@ export function PermitsTable({ permits }: { permits: Permit[] }) {
             <tbody className="divide-y divide-slate-100">
               {rows.map((permit) => (
                 <tr
-                  key={permit.code}
+                  key={permit.id}
                   className="transition-colors hover:bg-slate-50/70"
                 >
                   <td className="px-3 py-4 sm:px-5">

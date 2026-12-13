@@ -36,8 +36,12 @@ export async function getNotifications(): Promise<PanelNotification[]> {
         kind: communication.externalRef ? 'Correo' : 'Revisión',
         title: communication.externalRef
           ? `Nuevo correo de ${sender}`
-          : `Comunicación pendiente de revisión`,
-        description: communication.subject,
+          : communication.direction === 'Borrador'
+            ? 'Borrador pendiente de revisión humana'
+            : 'Comunicación pendiente de revisión',
+        description: communication.classification
+          ? `${communication.classification} · ${communication.subject}`
+          : communication.subject,
         href: `/comunicaciones?mensaje=${communication.id}`,
         occurredAt:
           communication.receivedAt ?? `${communication.dateISO}T00:00:00`,
@@ -77,6 +81,11 @@ export async function getNotifications(): Promise<PanelNotification[]> {
     .filter((task) => task.status !== 'Completada')
     .forEach((task) => {
       const remaining = daysUntil(task.dateISO, DEMO_TODAY);
+      const taskHref =
+        task.code && task.code !== 'Sin expediente'
+          ? `/expedientes/${task.code}`
+          : '/calendario';
+      const taskOccurredAt = task.dueAt ?? (task.dateISO ? `${task.dateISO}T00:00:00` : new Date().toISOString());
 
       if (task.requiresHumanApproval) {
         notifications.push({
@@ -84,8 +93,8 @@ export async function getNotifications(): Promise<PanelNotification[]> {
           kind: 'Aprobación',
           title: `Actuación humana: ${task.title}`,
           description: `${task.code} · requiere aprobación antes de continuar`,
-          href: `/expedientes/${task.code}`,
-          occurredAt: `${task.dateISO}T00:00:00`,
+          href: taskHref,
+          occurredAt: taskOccurredAt,
         });
         return;
       }
@@ -96,13 +105,18 @@ export async function getNotifications(): Promise<PanelNotification[]> {
           kind: 'Tarea',
           title: `Tarea pendiente: ${task.title}`,
           description: `${task.code} · ${task.date}`,
-          href: `/expedientes/${task.code}`,
-          occurredAt: `${task.dateISO}T00:00:00`,
+          href: taskHref,
+          occurredAt: taskOccurredAt,
         });
       }
     });
 
   return notifications
-    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+    .sort((a, b) => {
+      const aMail = a.kind === 'Correo' ? 0 : 1;
+      const bMail = b.kind === 'Correo' ? 0 : 1;
+      if (aMail !== bMail) return aMail - bMail;
+      return b.occurredAt.localeCompare(a.occurredAt);
+    })
     .slice(0, 20);
 }

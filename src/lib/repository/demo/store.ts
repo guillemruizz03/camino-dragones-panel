@@ -1,18 +1,19 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import type { AuditEvent, Communication, Meeting } from '@/types';
+import type { AuditEvent, Communication, Meeting, Task } from '@/types';
 import {
   auditEvents as seedAuditEvents,
   calendarEvents as seedMeetings,
   communications as seedCommunications,
+  tasks as seedTasks,
 } from '@/lib/demo-data';
 
 /**
  * Almacén del modo demo.
  *
  * Los datos semilla viven en `demo-data.ts`, pero las altas y ediciones
- * (reuniones, correos entrantes, auditoría) necesitan persistir entre rutas
- * y reinicios del servidor. Se guardan en un archivo JSON local.
+ * (reuniones, correos entrantes, tareas, auditoría) necesitan persistir entre
+ * rutas y reinicios del servidor. Se guardan en un archivo JSON local.
  *
  * En producción con `DATA_SOURCE=supabase` este almacén no se usa.
  */
@@ -21,6 +22,7 @@ export interface DemoStoreData {
   meetings: Meeting[];
   communications: Communication[];
   auditEvents: AuditEvent[];
+  tasks: Task[];
 }
 
 export interface DemoStore {
@@ -37,6 +39,7 @@ function seedData(): DemoStoreData {
     meetings: seedMeetings,
     communications: seedCommunications,
     auditEvents: seedAuditEvents,
+    tasks: seedTasks,
   });
 }
 
@@ -48,6 +51,13 @@ function isStoreData(value: unknown): value is DemoStoreData {
     Array.isArray(candidate.communications) &&
     Array.isArray(candidate.auditEvents)
   );
+}
+
+function normalizeStoreData(parsed: DemoStoreData): DemoStoreData {
+  if (!Array.isArray(parsed.tasks)) {
+    parsed.tasks = structuredClone(seedTasks);
+  }
+  return parsed;
 }
 
 export function resolveDemoStorePath(): string {
@@ -82,7 +92,7 @@ export function createFileDemoStore(
         );
       }
 
-      return parsed;
+      return normalizeStoreData(parsed);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
         return seedData();

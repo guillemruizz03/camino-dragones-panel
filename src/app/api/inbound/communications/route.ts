@@ -72,6 +72,10 @@ export async function POST(request: Request) {
         created: result.created,
         duplicate: !result.created,
         id: result.communication.id,
+        classification: result.communication.classification,
+        permitCode: result.communication.permitCode,
+        extractedDeadlineISO: result.communication.extractedDeadlineISO,
+        createdTaskId: result.createdTask?.id,
       },
       { status: result.created ? 201 : 200 },
     );

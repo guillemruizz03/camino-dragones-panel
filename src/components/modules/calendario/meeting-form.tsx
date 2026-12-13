@@ -189,7 +189,7 @@ export function MeetingForm({
               {meeting ? 'Editar reunión' : 'Nueva reunión'}
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Los cambios se guardan en el almacén demo del servidor.
+              Los cambios se guardan en el repositorio del servidor y quedan en auditoría.
             </p>
           </div>
           <button
@@ -257,11 +257,18 @@ export function MeetingForm({
                 className={fieldClass}
               >
                 <option value="">Sin expediente</option>
-                {permits.map((permit) => (
-                  <option key={permit.id} value={permit.id}>
-                    {permit.code} · {permit.title}
-                  </option>
-                ))}
+                {permits
+                  .filter(
+                    (permit, index, list) =>
+                      !permit.code.startsWith('=') &&
+                      list.findIndex((item) => item.code === permit.code) ===
+                        index,
+                  )
+                  .map((permit) => (
+                    <option key={permit.id} value={permit.id}>
+                      {permit.code} · {permit.title}
+                    </option>
+                  ))}
               </select>
             </div>
           </div>

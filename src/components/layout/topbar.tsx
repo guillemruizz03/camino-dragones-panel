@@ -12,7 +12,7 @@ import {
 } from './nav-items';
 import { NotificationsBell } from './notifications-bell';
 
-export function Topbar() {
+export function Topbar({ isSupabase = false }: { isSupabase?: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const section = getSectionLabel(pathname);
@@ -56,7 +56,9 @@ export function Topbar() {
                 Camino de Dragones / {section}
               </p>
               <p className="truncate text-sm font-semibold text-slate-800">
-                Entorno de demostración
+                {isSupabase
+                  ? 'Gestión integrada · Supabase + n8n'
+                  : 'Entorno de demostración'}
               </p>
             </div>
           </div>
@@ -65,7 +67,7 @@ export function Topbar() {
             <NotificationsBell />
             <span className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500 sm:inline-flex">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              Local
+              {isSupabase ? 'Supabase' : 'Local'}
             </span>
             <span
               className="grid h-8 w-8 place-items-center rounded-full bg-slate-200 text-xs font-semibold text-slate-700"

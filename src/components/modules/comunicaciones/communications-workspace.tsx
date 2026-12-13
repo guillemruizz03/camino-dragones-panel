@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  CalendarClock,
   Check,
   ExternalLink,
   FileText,
@@ -13,22 +14,25 @@ import {
   MessageSquare,
   Phone,
   RefreshCw,
+  Reply,
   Search,
+  ShieldCheck,
   Users,
   type LucideIcon,
 } from 'lucide-react';
 import type {
   Communication,
+  CommunicationClassification,
   CommunicationRow,
-  Permit,
   MessageTemplate,
+  Permit,
 } from '@/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { DEMO_TODAY, NOT_AVAILABLE } from '@/lib/constants';
-import { formatDateTime, formatLongDate } from '@/lib/utils/date';
+import { NOT_AVAILABLE } from '@/lib/constants';
+import { formatDateTime, formatLongDate, formatShortDate } from '@/lib/utils/date';
 import { statusTone } from '@/lib/utils/status';
 import { cn } from '@/lib/utils/cn';
 
@@ -39,7 +43,15 @@ const CHANNEL_ICONS: Record<string, LucideIcon> = {
   Reunión: Users,
 };
 
-type InboxTab = 'pendientes' | 'revisadas' | 'todas';
+const CLASSIFICATIONS: CommunicationClassification[] = [
+  'Requerimiento',
+  'Subsanación',
+  'Autorización',
+  'Solicitud',
+  'Comunicación',
+];
+
+type InboxTab = 'pendientes' | 'revisadas' | 'borradores' | 'todas';
 
 function DirectionIcon({ communication }: { communication: Communication }) {
   if (communication.direction === 'Entrante') {
@@ -49,6 +61,14 @@ function DirectionIcon({ communication }: { communication: Communication }) {
     return <ArrowUpRight size={14} aria-hidden="true" />;
   }
   return <RefreshCw size={13} aria-hidden="true" />;
+}
+
+function isDraft(communication: Communication): boolean {
+  return (
+    communication.direction === 'Borrador' ||
+    communication.direction === 'draft' ||
+    communication.status === 'Borrador'
+  );
 }
 
 export function CommunicationsWorkspace({
@@ -63,8 +83,22 @@ export function CommunicationsWorkspace({
   initialMessageId?: string;
 }) {
   const router = useRouter();
+  const draftSectionRef = useRef<HTMLDivElement | null>(null);
+
+  const uniquePermits = useMemo(() => {
+    const byCode = new Map<string, Permit>();
+    for (const permit of permits) {
+      if (permit.code.startsWith('=')) continue;
+      if (!byCode.has(permit.code)) {
+        byCode.set(permit.code, permit);
+      }
+    }
+    return Array.from(byCode.values());
+  }, [permits]);
+
   const [rows, setRows] = useState(initialRows);
   const [tab, setTab] = useState<InboxTab>('pendientes');
+  const [classificationFilter, setClassificationFilter] = useState<string>('Todas');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(
     initialMessageId ?? initialRows[0]?.communication.id ?? null,
@@ -82,10 +116,13 @@ export function CommunicationsWorkspace({
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
 
-  const [permitCode, setPermitCode] = useState(permits[0]?.code ?? '');
+  const [permitCode, setPermitCode] = useState(uniquePermits[0]?.code ?? '');
   const [templateId, setTemplateId] = useState('');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
+  const [replyToId, setReplyToId] = useState<string | undefined>(undefined);
+  const [draftBusy, setDraftBusy] = useState(false);
+  const [draftFeedback, setDraftFeedback] = useState('');
 
   // Refresco periódico: los correos que llegan por n8n aparecen sin recargar.
   useEffect(() => {
@@ -93,14 +130,8 @@ export function CommunicationsWorkspace({
     return () => window.clearInterval(timer);
   }, [router]);
 
-  // Sincroniza los datos del servidor sin perder los borradores locales.
   useEffect(() => {
-    setRows((current) => {
-      const localDrafts = current.filter((row) =>
-        row.communication.id.startsWith('local-'),
-      );
-      return [...localDrafts, ...initialRows];
-    });
+    setRows(initialRows);
   }, [initialRows]);
 
   useEffect(() => {
@@ -142,7 +173,12 @@ export function CommunicationsWorkspace({
       const matchesTab =
         tab === 'todas' ||
         (tab === 'pendientes' && communication.reviewStatus === 'Pendiente') ||
-        (tab === 'revisadas' && communication.reviewStatus === 'Revisada');
+        (tab === 'revisadas' && communication.reviewStatus === 'Revisada') ||
+        (tab === 'borradores' && isDraft(communication));
+
+      const matchesClassification =
+        classificationFilter === 'Todas' ||
+        (communication.classification ?? 'Comunicación') === classificationFilter;
 
       const matchesQuery =
         normalized.length === 0 ||
@@ -157,14 +193,15 @@ export function CommunicationsWorkspace({
           communication.fromEmail ?? '',
           communication.authorityName ?? '',
           communication.externalRef ?? '',
+          communication.classification ?? '',
         ]
           .join(' ')
           .toLowerCase()
           .includes(normalized);
 
-      return matchesTab && matchesQuery;
+      return matchesTab && matchesClassification && matchesQuery;
     });
-  }, [rows, tab, query]);
+  }, [rows, tab, classificationFilter, query]);
 
   const selectedRow =
     rows.find((row) => row.communication.id === selectedId) ?? null;
@@ -177,7 +214,7 @@ export function CommunicationsWorkspace({
   function permitTitle(code: string | undefined): string {
     if (!code) return 'Sin expediente asignado';
     return (
-      permits.find((permit) => permit.code === code)?.title ??
+      uniquePermits.find((permit) => permit.code === code)?.title ??
       'Sin expediente asignado'
     );
   }
@@ -232,6 +269,7 @@ export function CommunicationsWorkspace({
 
       replaceCommunication(data.communication);
       setFeedback(successMessage);
+      router.refresh();
     } catch (error) {
       setFeedback(
         error instanceof Error
@@ -243,12 +281,44 @@ export function CommunicationsWorkspace({
     }
   }
 
+  function prepareReplyDraft(communication: Communication) {
+    const code =
+      communication.permitCode !== 'Sin expediente'
+        ? communication.permitCode
+        : uniquePermits[0]?.code ?? '';
+    setPermitCode(code);
+    setTemplateId('');
+    setReplyToId(communication.id);
+    setSubject(
+      communication.subject.startsWith('Re:')
+        ? communication.subject
+        : `Re: ${communication.subject}`,
+    );
+
+    const recipient =
+      communication.fromName ?? communication.authorityName ?? 'Responsable de tramitación';
+    const deadlineNote = communication.extractedDeadlineISO
+      ? `\n\nEn respuesta a su comunicación (plazo indicado: ${formatShortDate(communication.extractedDeadlineISO)}), adjuntamos la revisión preparada para su validación:`
+      : '\n\nEn respuesta a su comunicación, trasladamos la siguiente información para revisión:';
+
+    setBody(
+      `Estimado/a ${recipient}:${deadlineNote}\n\n` +
+        `Expediente de referencia: ${code || 'Pendiente de asignar'}\n` +
+        `Clasificación: ${communication.classification ?? 'Comunicación'}\n\n` +
+        '[Completar contenido tras validación humana]\n\nUn saludo,\nEquipo de permisos · Camino de Dragones',
+    );
+    setDraftFeedback(
+      'Borrador pre-rellenado. Revisa el texto y guárdalo para aprobación humana.',
+    );
+    draftSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }
+
   function applyTemplate(nextTemplateId: string) {
     setTemplateId(nextTemplateId);
     const template = templates.find((item) => item.id === nextTemplateId);
     if (!template) return;
 
-    const permit = permits.find((item) => item.code === permitCode);
+    const permit = uniquePermits.find((item) => item.code === permitCode);
     const fill = (text: string) =>
       text
         .replaceAll('{expediente}', permit?.code ?? '{expediente}')
@@ -258,42 +328,63 @@ export function CommunicationsWorkspace({
     setBody(fill(template.body));
   }
 
-  function saveLocalDraft() {
-    const permit = permits.find((item) => item.code === permitCode);
-
-    if (!permit || !subject.trim() || !body.trim()) {
-      setFeedback(
-        'Completa el expediente, el asunto y el mensaje antes de guardar el borrador.',
+  async function savePersistentDraft() {
+    if (!subject.trim() || !body.trim()) {
+      setDraftFeedback(
+        'Completa el asunto y el mensaje antes de guardar el borrador.',
       );
       return;
     }
 
-    const draft: CommunicationRow = {
-      permitTitle: permit.title,
-      communication: {
-        id: `local-${Date.now()}`,
-        permitCode: permit.code,
-        permitId: permit.id,
-        subject: subject.trim(),
-        channel: 'Correo',
-        direction: 'Interna',
-        dateISO: DEMO_TODAY,
-        status: 'Borrador',
-        summary: body.trim().slice(0, 140),
-        body: body.trim(),
-        author: 'Equipo de permisos (demo)',
-        reviewStatus: 'Revisada',
-      },
-    };
+    setDraftBusy(true);
+    setDraftFeedback('');
 
-    setRows((current) => [draft, ...current]);
-    setSelectedId(draft.communication.id);
-    setSubject('');
-    setBody('');
-    setTemplateId('');
-    setFeedback(
-      'Borrador guardado solo en esta sesión. No se ha enviado ningún correo.',
-    );
+    try {
+      const response = await fetch('/api/communications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          permitCode: permitCode || undefined,
+          subject: subject.trim(),
+          body: body.trim(),
+          channel: 'Correo',
+          ...(replyToId ? { replyToId } : {}),
+        }),
+      });
+
+      const data = (await response.json()) as {
+        communication?: Communication;
+        error?: string;
+      };
+
+      if (!response.ok || !data.communication) {
+        throw new Error(data.error ?? 'No se pudo guardar el borrador.');
+      }
+
+      const savedRow: CommunicationRow = {
+        communication: data.communication,
+        permitTitle: permitTitle(data.communication.permitCode),
+      };
+
+      setRows((current) => [savedRow, ...current]);
+      setSelectedId(data.communication.id);
+      setSubject('');
+      setBody('');
+      setTemplateId('');
+      setReplyToId(undefined);
+      setDraftFeedback(
+        'Borrador persistido para revisión humana. No se ha enviado ningún correo.',
+      );
+      router.refresh();
+    } catch (error) {
+      setDraftFeedback(
+        error instanceof Error
+          ? error.message
+          : 'No se pudo guardar el borrador.',
+      );
+    } finally {
+      setDraftBusy(false);
+    }
   }
 
   const fieldClass =
@@ -320,6 +411,7 @@ export function CommunicationsWorkspace({
           {[
             { id: 'pendientes' as const, label: 'Pendientes' },
             { id: 'revisadas' as const, label: 'Revisadas' },
+            { id: 'borradores' as const, label: 'Borradores' },
             { id: 'todas' as const, label: 'Todas' },
           ].map((item) => (
             <button
@@ -338,6 +430,21 @@ export function CommunicationsWorkspace({
             </button>
           ))}
         </div>
+
+        <select
+          value={classificationFilter}
+          onChange={(event) => setClassificationFilter(event.target.value)}
+          aria-label="Filtrar por clasificación"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-200"
+        >
+          <option value="Todas">Todas las clasificaciones</option>
+          {CLASSIFICATIONS.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+
         <div className="relative min-w-56 flex-1">
           <Search
             size={15}
@@ -348,7 +455,7 @@ export function CommunicationsWorkspace({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar por remitente, asunto, expediente..."
+            placeholder="Buscar por remitente, asunto, expediente, tipo..."
             aria-label="Buscar comunicaciones"
             className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-200"
           />
@@ -364,7 +471,7 @@ export function CommunicationsWorkspace({
           {filtered.length === 0 ? (
             <EmptyState
               title="No hay mensajes que coincidan"
-              description="Cambia la pestaña o prueba otra búsqueda."
+              description="Cambia la pestaña, la clasificación o prueba otra búsqueda."
             />
           ) : (
             <ul className="max-h-[70vh] divide-y divide-slate-100 overflow-y-auto">
@@ -414,6 +521,11 @@ export function CommunicationsWorkspace({
                       </div>
 
                       <div className="mt-2 flex flex-wrap items-center gap-2">
+                        {communication.classification ? (
+                          <Badge tone={statusTone(communication.classification)}>
+                            {communication.classification}
+                          </Badge>
+                        ) : null}
                         <Badge
                           tone={statusTone(
                             communication.reviewStatus ?? NOT_AVAILABLE,
@@ -423,6 +535,11 @@ export function CommunicationsWorkspace({
                         </Badge>
                         {communication.externalRef ? (
                           <Badge tone="info">Gmail</Badge>
+                        ) : null}
+                        {communication.extractedDeadlineISO ? (
+                          <Badge tone="warning">
+                            Plazo {formatShortDate(communication.extractedDeadlineISO)}
+                          </Badge>
                         ) : null}
                         <span className="inline-flex items-center gap-1 text-xs text-slate-400">
                           <DirectionIcon communication={communication} />
@@ -514,24 +631,66 @@ export function CommunicationsWorkspace({
                 </div>
                 <div>
                   <p className="text-[11px] uppercase tracking-wide text-slate-400">
-                    Referencia externa
+                    Clasificación y referencia
                   </p>
-                  <p className="mt-0.5 truncate text-sm text-slate-800">
-                    {selected.externalRef ?? NOT_AVAILABLE}
-                  </p>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    {selected.classification ? (
+                      <Badge tone={statusTone(selected.classification)}>
+                        {selected.classification}
+                      </Badge>
+                    ) : null}
+                    <span className="truncate text-xs text-slate-500">
+                      {selected.externalRef ?? 'Sin referencia Gmail'}
+                    </span>
+                  </div>
                 </div>
               </div>
+
+              {selected.extractedDeadlineISO || selected.createdTaskId ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 bg-amber-50/70 px-5 py-3 text-xs text-amber-900">
+                  <div className="flex items-center gap-2">
+                    <CalendarClock size={15} className="shrink-0 text-amber-700" aria-hidden="true" />
+                    <span>
+                      {selected.extractedDeadlineISO
+                        ? `Plazo detectado: ${formatLongDate(selected.extractedDeadlineISO)}`
+                        : 'Requiere seguimiento de plazo'}
+                      {selected.extractedDeadlineReason
+                        ? ` · ${selected.extractedDeadlineReason}`
+                        : ''}
+                    </span>
+                  </div>
+                  {selected.createdTaskId ? (
+                    <Link
+                      href="/calendario"
+                      className="font-medium underline hover:text-amber-950"
+                    >
+                      Ver tarea y calendario
+                    </Link>
+                  ) : null}
+                </div>
+              ) : null}
 
               <div className="px-5 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[11px] uppercase tracking-wide text-slate-400">
                     Contenido
                   </p>
-                  <Badge
-                    tone={statusTone(selected.reviewStatus ?? NOT_AVAILABLE)}
-                  >
-                    {selected.reviewStatus ?? NOT_AVAILABLE}
-                  </Badge>
+                  <div className="flex items-center gap-2">
+                    {isDraft(selected) ? (
+                      <Badge
+                        tone={selected.approvedByHuman ? 'success' : 'warning'}
+                      >
+                        {selected.approvedByHuman
+                          ? 'Aprobado para revisión'
+                          : 'Borrador pendiente'}
+                      </Badge>
+                    ) : null}
+                    <Badge
+                      tone={statusTone(selected.reviewStatus ?? NOT_AVAILABLE)}
+                    >
+                      {selected.reviewStatus ?? NOT_AVAILABLE}
+                    </Badge>
+                  </div>
                 </div>
                 {selected.body ? (
                   <p className="mt-3 whitespace-pre-line rounded-lg bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-700 ring-1 ring-inset ring-slate-100">
@@ -550,41 +709,73 @@ export function CommunicationsWorkspace({
               </div>
 
               <div className="space-y-3 border-t border-slate-100 px-5 py-4">
-                <div>
-                  <label
-                    htmlFor="assign-permit"
-                    className="mb-1 block text-xs font-medium text-slate-600"
-                  >
-                    Asociar a un expediente
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    <select
-                      id="assign-permit"
-                      value={assignCode}
-                      onChange={(event) => setAssignCode(event.target.value)}
-                      className={cn(fieldClass, 'min-w-48 flex-1')}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="assign-permit"
+                      className="mb-1 block text-xs font-medium text-slate-600"
                     >
-                      <option value="">Sin expediente</option>
-                      {permits.map((permit) => (
-                        <option key={permit.id} value={permit.code}>
-                          {permit.code} · {permit.title}
+                      Asociar a un expediente
+                    </label>
+                    <div className="flex gap-2">
+                      <select
+                        id="assign-permit"
+                        value={assignCode}
+                        onChange={(event) => setAssignCode(event.target.value)}
+                        className={cn(fieldClass, 'min-w-0 flex-1')}
+                      >
+                        <option value="">Sin expediente</option>
+                        {uniquePermits.map((permit) => (
+                          <option key={permit.id} value={permit.code}>
+                            {permit.code} · {permit.title}
+                          </option>
+                        ))}
+                      </select>
+                      <Button
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() =>
+                          patchCommunication(
+                            { permitCode: assignCode || null },
+                            assignCode
+                              ? 'Comunicación asociada al expediente.'
+                              : 'Se ha retirado la asociación de la comunicación.',
+                          )
+                        }
+                      >
+                        Asociar
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="assign-classification"
+                      className="mb-1 block text-xs font-medium text-slate-600"
+                    >
+                      Clasificación administrativa
+                    </label>
+                    <select
+                      id="assign-classification"
+                      disabled={busy}
+                      value={selected.classification ?? 'Comunicación'}
+                      onChange={(event) =>
+                        patchCommunication(
+                          {
+                            classification: event.target
+                              .value as CommunicationClassification,
+                          },
+                          `Clasificación actualizada a ${event.target.value}.`,
+                        )
+                      }
+                      className={fieldClass}
+                    >
+                      {CLASSIFICATIONS.map((item) => (
+                        <option key={item} value={item}>
+                          {item}
                         </option>
                       ))}
                     </select>
-                    <Button
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={() =>
-                        patchCommunication(
-                          { permitCode: assignCode || null },
-                          assignCode
-                            ? 'Comunicación asociada al expediente.'
-                            : 'Se ha retirado la asociación de la comunicación.',
-                        )
-                      }
-                    >
-                      Asociar
-                    </Button>
                   </div>
                 </div>
 
@@ -613,11 +804,37 @@ export function CommunicationsWorkspace({
                   >
                     Marcar como pendiente
                   </Button>
+                  {isDraft(selected) ? (
+                    <Button
+                      variant="secondary"
+                      disabled={busy || Boolean(selected.approvedByHuman)}
+                      onClick={() =>
+                        patchCommunication(
+                          { approvedByHuman: true },
+                          'Borrador aprobado tras revisión humana. Sigue sin enviarse automáticamente.',
+                        )
+                      }
+                    >
+                      <ShieldCheck size={15} aria-hidden="true" />
+                      {selected.approvedByHuman
+                        ? 'Aprobado'
+                        : 'Aprobar borrador (revisión humana)'}
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      onClick={() => prepareReplyDraft(selected)}
+                    >
+                      <Reply size={15} aria-hidden="true" />
+                      Preparar borrador de respuesta
+                    </Button>
+                  )}
                 </div>
 
                 <p className="text-xs leading-relaxed text-slate-400">
-                  No se envía ninguna respuesta. La asociación y la revisión
-                  quedan registradas en auditoría.
+                  No se envía ninguna respuesta automáticamente. La asociación,
+                  clasificación, revisión y aprobación quedan registradas en
+                  auditoría.
                 </p>
 
                 {feedback ? (
@@ -634,107 +851,118 @@ export function CommunicationsWorkspace({
         </Card>
       </div>
 
-      <Card className="mt-5">
-        <CardHeader
-          title="Borrador interno"
-          description="Prepara un mensaje sin enviarlo. No se conecta con Gmail."
-        />
-        <div className="grid gap-4 p-5 lg:grid-cols-2">
-          <div className="space-y-3">
-            <div>
-              <label
-                htmlFor="comm-permit"
-                className="mb-1 block text-xs font-medium text-slate-600"
-              >
-                Expediente
-              </label>
-              <select
-                id="comm-permit"
-                value={permitCode}
-                onChange={(event) => setPermitCode(event.target.value)}
-                className={fieldClass}
-              >
-                {permits.map((permit) => (
-                  <option key={permit.code} value={permit.code}>
-                    {permit.code} · {permit.title}
-                  </option>
-                ))}
-              </select>
+      <div ref={draftSectionRef}>
+        <Card className="mt-5">
+          <CardHeader
+            title="Preparar borrador para revisión humana"
+            description="Guarda un borrador persistente en el repositorio. El envío requiere validación humana y no se ejecuta automáticamente."
+          />
+          <div className="grid gap-4 p-5 lg:grid-cols-2">
+            <div className="space-y-3">
+              <div>
+                <label
+                  htmlFor="comm-permit"
+                  className="mb-1 block text-xs font-medium text-slate-600"
+                >
+                  Expediente
+                </label>
+                <select
+                  id="comm-permit"
+                  value={permitCode}
+                  onChange={(event) => setPermitCode(event.target.value)}
+                  className={fieldClass}
+                >
+                  <option value="">Sin expediente asignado</option>
+                  {uniquePermits.map((permit) => (
+                    <option key={permit.id} value={permit.code}>
+                      {permit.code} · {permit.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label
+                  htmlFor="comm-template"
+                  className="mb-1 block text-xs font-medium text-slate-600"
+                >
+                  Plantilla
+                </label>
+                <select
+                  id="comm-template"
+                  value={templateId}
+                  onChange={(event) => applyTemplate(event.target.value)}
+                  className={fieldClass}
+                >
+                  <option value="">Sin plantilla</option>
+                  {templates.map((template) => (
+                    <option key={template.id} value={template.id}>
+                      {template.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label
+                  htmlFor="comm-subject"
+                  className="mb-1 block text-xs font-medium text-slate-600"
+                >
+                  Asunto
+                </label>
+                <input
+                  id="comm-subject"
+                  value={subject}
+                  onChange={(event) => setSubject(event.target.value)}
+                  placeholder="Asunto del borrador"
+                  className={fieldClass}
+                />
+              </div>
             </div>
-            <div>
-              <label
-                htmlFor="comm-template"
-                className="mb-1 block text-xs font-medium text-slate-600"
-              >
-                Plantilla
-              </label>
-              <select
-                id="comm-template"
-                value={templateId}
-                onChange={(event) => applyTemplate(event.target.value)}
-                className={fieldClass}
-              >
-                <option value="">Sin plantilla</option>
-                {templates.map((template) => (
-                  <option key={template.id} value={template.id}>
-                    {template.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label
-                htmlFor="comm-subject"
-                className="mb-1 block text-xs font-medium text-slate-600"
-              >
-                Asunto
-              </label>
-              <input
-                id="comm-subject"
-                value={subject}
-                onChange={(event) => setSubject(event.target.value)}
-                placeholder="Asunto del mensaje"
-                className={fieldClass}
-              />
+            <div className="space-y-3">
+              <div>
+                <label
+                  htmlFor="comm-body"
+                  className="mb-1 block text-xs font-medium text-slate-600"
+                >
+                  Mensaje
+                </label>
+                <textarea
+                  id="comm-body"
+                  rows={7}
+                  value={body}
+                  onChange={(event) => setBody(event.target.value)}
+                  placeholder="Escribe el contenido del borrador para revisión humana..."
+                  className={cn(fieldClass, 'resize-y leading-relaxed')}
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button disabled={draftBusy} onClick={savePersistentDraft}>
+                  <MessageSquare size={15} aria-hidden="true" />
+                  {draftBusy ? 'Guardando...' : 'Guardar borrador para revisión'}
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled
+                  title="El envío directo está deshabilitado: requiere autorización humana explícita."
+                >
+                  Enviar (requiere autorización humana)
+                </Button>
+              </div>
+              {draftFeedback ? (
+                <p
+                  role="status"
+                  className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700 ring-1 ring-inset ring-slate-100"
+                >
+                  {draftFeedback}
+                </p>
+              ) : null}
+              <p className="text-xs leading-relaxed text-slate-400">
+                El borrador queda registrado con estado pendiente de aprobación
+                humana. Ningún correo se envía sin autorización.
+              </p>
             </div>
           </div>
-          <div className="space-y-3">
-            <div>
-              <label
-                htmlFor="comm-body"
-                className="mb-1 block text-xs font-medium text-slate-600"
-              >
-                Mensaje
-              </label>
-              <textarea
-                id="comm-body"
-                rows={7}
-                value={body}
-                onChange={(event) => setBody(event.target.value)}
-                placeholder="Escribe el contenido del borrador..."
-                className={cn(fieldClass, 'resize-y leading-relaxed')}
-              />
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={saveLocalDraft}>
-                <MessageSquare size={15} aria-hidden="true" />
-                Guardar borrador local
-              </Button>
-              <Button
-                variant="secondary"
-                disabled
-                title="Requiere conexión de correo y aprobación humana."
-              >
-                Enviar
-              </Button>
-            </div>
-            <p className="text-xs leading-relaxed text-slate-400">
-              El envío está deshabilitado. No se conecta Gmail ni se realizan
-              llamadas externas.
-            </p>
-          </div>
-        </div>
-      </Card>
+        </Card>
+      </div>
     </>
   );
 }

@@ -21,6 +21,7 @@ import {
 } from '@/lib/utils/date';
 import { statusTone } from '@/lib/utils/status';
 import { getDashboardData, type DashboardMetric } from '@/services/dashboard';
+import { getSystemRuntimeStatus } from '@/services/integraciones';
 
 const METRIC_ICONS = {
   active: FolderCheck,
@@ -34,7 +35,11 @@ function metricIcon(metric: DashboardMetric) {
 }
 
 export default async function DashboardPage() {
-  const data = await getDashboardData();
+  const [data, runtime] = await Promise.all([
+    getDashboardData(),
+    getSystemRuntimeStatus(),
+  ]);
+  const isSupabase = runtime.dataSource === 'supabase';
   const documentCompletion =
     data.documentSummary.required !== null && data.documentSummary.required > 0
       ? Math.round(
@@ -49,13 +54,17 @@ export default async function DashboardPage() {
         title="Resumen general"
         description={`${formatLongDate(DEMO_TODAY)} · Supervisa expedientes, plazos y actividad administrativa.`}
         actions={
-          <span className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-500">
-            Solo lectura · demo
+          <span className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600">
+            {isSupabase ? 'Supabase desarrollo · activo' : 'Solo lectura · demo'}
           </span>
         }
       />
 
-      <DemoNotice />
+      <DemoNotice>
+        {isSupabase
+          ? 'Conectado al proyecto Supabase de desarrollo y al receptor n8n/Gmail. Los envíos externos siguen deshabilitados sin autorización humana.'
+          : undefined}
+      </DemoNotice>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {data.metrics.map((metric) => (
@@ -102,7 +111,7 @@ export default async function DashboardPage() {
                 <tbody className="divide-y divide-slate-100">
                   {data.recentPermits.map((permit) => (
                     <tr
-                      key={permit.code}
+                      key={permit.id}
                       className="transition-colors hover:bg-slate-50/70"
                     >
                       <td className="px-3 py-4 sm:px-5">
@@ -164,7 +173,9 @@ export default async function DashboardPage() {
                   <div className="min-w-0">
                     <Link
                       href={
-                        item.kind === 'Reunión'
+                        item.kind === 'Reunión' ||
+                        !item.code ||
+                        item.code === 'Sin expediente'
                           ? '/calendario'
                           : `/expedientes/${item.code}`
                       }
@@ -248,7 +259,11 @@ export default async function DashboardPage() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Link
-                      href={`/expedientes/${task.code}`}
+                      href={
+                        task.code && task.code !== 'Sin expediente'
+                          ? `/expedientes/${task.code}`
+                          : '/calendario'
+                      }
                       className="text-sm font-medium text-slate-800 hover:underline"
                     >
                       {task.title}
@@ -318,7 +333,11 @@ export default async function DashboardPage() {
           <Card>
             <CardHeader
               title="Estado de las conexiones"
-              description="Sin conexiones externas activas"
+              description={
+                isSupabase
+                  ? 'Estado en tiempo real de servicios locales y desarrollo'
+                  : 'Sin conexiones externas activas'
+              }
             />
             <div className="space-y-3 p-5">
               {data.integrations.map((integration) => (

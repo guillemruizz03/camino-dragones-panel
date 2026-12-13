@@ -6,15 +6,19 @@ import {
   messageTemplates,
   permits,
   raceEditions,
-  tasks,
 } from '@/lib/demo-data';
 import type {
   AuditEvent,
   Communication,
+  DraftCommunicationInput,
   Meeting,
   MeetingInput,
   MeetingStatus,
+  Task,
+  TaskInput,
+  TaskStatus,
 } from '@/types';
+import { formatShortDate } from '@/lib/utils/date';
 import {
   RepositoryNotFoundError,
   type CommunicationUpdate,
@@ -184,10 +188,48 @@ export function createDemoRepository(
         gmailThreadId: input.gmailThreadId,
         authorityId: authority?.id,
         authorityName: authority?.name,
+        classification: input.classification,
+        extractedDeadlineISO: input.extractedDeadlineISO,
+        extractedDeadlineReason: input.extractedDeadlineReason,
+        createdTaskId: input.createdTaskId,
       };
 
       data.communications.unshift(communication);
       return { created: true, communication: clone(communication) };
+    });
+  }
+
+  async function createDraftCommunication(
+    input: DraftCommunicationInput,
+  ): Promise<Communication> {
+    return store.update((data) => {
+      const code = input.permitCode?.trim();
+      const permit = code ? findPermitByCode(code) : undefined;
+
+      if (code && !permit) {
+        throw new RepositoryNotFoundError('el expediente', code);
+      }
+
+      const timestamp = nowISO();
+      const communication: Communication = {
+        id: `comm-${crypto.randomUUID()}`,
+        permitCode: permit?.code ?? 'Sin expediente',
+        permitId: permit?.id,
+        subject: input.subject.trim(),
+        channel: input.channel ?? 'Correo',
+        direction: 'Borrador',
+        dateISO: timestamp.slice(0, 10),
+        status: 'Borrador',
+        summary: input.body.trim().slice(0, 140),
+        author: 'Equipo de permisos (demo)',
+        body: input.body.trim(),
+        approvedByHuman: false,
+        reviewStatus: 'Pendiente',
+        classification: 'Comunicación',
+      };
+
+      data.communications.unshift(communication);
+      return clone(communication);
     });
   }
 
@@ -228,6 +270,79 @@ export function createDemoRepository(
           update.reviewStatus === 'Revisada' ? nowISO() : undefined;
       }
 
+      if (update.classification !== undefined) {
+        current.classification = update.classification;
+      }
+
+      if (update.approvedByHuman !== undefined) {
+        current.approvedByHuman = update.approvedByHuman;
+        current.status = update.approvedByHuman ? 'Registrada' : 'Borrador';
+        if (update.approvedByHuman) {
+          current.reviewStatus = 'Revisada';
+          current.reviewedAt = current.reviewedAt ?? nowISO();
+        }
+      }
+
+      if (update.subject !== undefined) {
+        current.subject = update.subject.trim();
+      }
+
+      if (update.body !== undefined) {
+        current.body = update.body;
+        current.summary = update.body.slice(0, 140);
+      }
+
+      if (update.createdTaskId !== undefined) {
+        current.createdTaskId = update.createdTaskId;
+      }
+
+      return clone(current);
+    });
+  }
+
+  async function listTasks(): Promise<Task[]> {
+    const data = await store.read();
+    return clone(data.tasks);
+  }
+
+  async function createTask(input: TaskInput): Promise<Task> {
+    const permit = input.permitId
+      ? findPermit(input.permitId)
+      : findPermitByCode(input.permitCode);
+
+    const dueISO = input.dueAt ? input.dueAt.slice(0, 10) : '';
+    const task: Task = {
+      id: `task-${crypto.randomUUID()}`,
+      title: input.title,
+      code: permit?.code ?? input.permitCode ?? 'Sin expediente',
+      date: dueISO ? formatShortDate(dueISO) : 'Sin fecha',
+      dateISO: dueISO,
+      priority: input.priority,
+      status: input.status ?? 'Pendiente',
+      permitId: permit?.id,
+      assignedAgent: input.assignedAgent,
+      dueAt: input.dueAt,
+      requiresHumanApproval: input.requiresHumanApproval ?? false,
+    };
+
+    return store.update((data) => {
+      data.tasks.unshift(task);
+      return clone(task);
+    });
+  }
+
+  async function updateTaskStatus(
+    id: string,
+    status: TaskStatus,
+  ): Promise<Task> {
+    return store.update((data) => {
+      const current = data.tasks.find((task) => task.id === id);
+
+      if (!current) {
+        throw new RepositoryNotFoundError('la tarea', id);
+      }
+
+      current.status = status;
       return clone(current);
     });
   }
@@ -246,9 +361,9 @@ export function createDemoRepository(
       const permit = permits.find((item) => item.code === code);
       return permit ? clone(permit) : null;
     },
-    async listTasks() {
-      return clone(tasks);
-    },
+    listTasks,
+    createTask,
+    updateTaskStatus,
     async listDocuments() {
       return clone(documents);
     },
@@ -274,6 +389,7 @@ export function createDemoRepository(
     updateMeeting,
     setMeetingStatus,
     ingestCommunication,
+    createDraftCommunication,
     updateCommunication,
     async recordAuditEvent(input) {
       const event: AuditEvent = {

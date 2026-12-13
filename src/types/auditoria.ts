@@ -30,4 +30,5 @@ export interface AuditEventInput {
   actor: string;
   detail: string;
   category: AuditCategory;
+  details?: Record<string, unknown>;
 }

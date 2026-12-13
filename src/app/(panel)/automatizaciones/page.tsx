@@ -12,44 +12,47 @@ import { Badge } from '@/components/ui/badge';
 import { buttonStyles } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
 import { DemoNotice } from '@/components/ui/demo-notice';
-import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { getIntegrationsOverview } from '@/services/integraciones';
 import { statusTone } from '@/lib/utils/status';
 
 const FLOW = [
   {
-    title: 'Panel',
-    description: 'Evento interno validado',
-    icon: Database,
+    title: 'Gmail → n8n',
+    description: 'Recepción y normalización de correos',
+    icon: Mail,
   },
   {
-    title: 'n8n local',
-    description: 'Flujo pendiente de definir',
+    title: 'Panel API',
+    description: 'Clasificación, plazos y asociación',
     icon: Workflow,
   },
   {
-    title: 'Acción controlada',
-    description: 'Borrador o tarea interna',
-    icon: Mail,
+    title: 'Supabase + revisión',
+    description: 'Persistencia, tareas y borradores',
+    icon: Database,
   },
 ];
 
 export default async function AutomatizacionesPage() {
-  const { integrations, automations } = await getIntegrationsOverview();
+  const { integrations, automations, runtime } =
+    await getIntegrationsOverview();
   const n8n = integrations.find((integration) => integration.id === 'int-n8n');
+  const activeCount = automations.filter(
+    (item) => item.status === 'Activo',
+  ).length;
 
   return (
     <>
       <PageHeader
         eyebrow="Integraciones"
         title="Automatizaciones"
-        description="Catálogo de flujos previstos para n8n, con aprobación humana y registro de auditoría."
+        description="Flujos conectados entre Gmail, n8n, Supabase y el panel, con aprobación humana y auditoría."
         actions={
           <button
             type="button"
             disabled
-            title="La creación de automatizaciones estará disponible al configurar n8n."
+            title="La creación automática de nuevos flujos requiere revisión previa."
             className={buttonStyles('primary')}
           >
             <Plus size={15} aria-hidden="true" />
@@ -59,15 +62,20 @@ export default async function AutomatizacionesPage() {
       />
 
       <DemoNotice>
-        No hay instancia de n8n conectada ni workflows activos. Ningún flujo se
-        ejecuta y no se realizan envíos.
+        {runtime.dataSource === 'supabase'
+          ? `Modo Supabase activo · Receptor n8n ${runtime.n8nReachable ? 'conectado' : 'no accesible'} en ${runtime.n8nUrl}. Los envíos externos siguen requiriendo aprobación humana.`
+          : 'No hay instancia de n8n conectada ni workflows activos en modo demo. Ningún flujo se ejecuta automáticamente.'}
       </DemoNotice>
 
       <div className="mb-5 grid gap-5 xl:grid-cols-[1fr_1.4fr]">
         <Card>
           <CardHeader
             title="Estado de n8n"
-            description="Instancia local prevista"
+            description={
+              runtime.n8nReachable
+                ? 'Instancia local en ejecución'
+                : 'Instancia local prevista'
+            }
             action={
               <Badge tone={statusTone(n8n?.status ?? 'Local')}>
                 {n8n?.status ?? 'Local'}
@@ -82,19 +90,27 @@ export default async function AutomatizacionesPage() {
             <dl className="mt-5 grid grid-cols-2 gap-4">
               <div>
                 <dt className="text-xs text-slate-400">URL</dt>
-                <dd className="mt-1 text-sm text-slate-700">No configurada</dd>
+                <dd className="mt-1 text-sm text-slate-700">
+                  {runtime.n8nReachable ? runtime.n8nUrl : 'No configurada'}
+                </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-400">Workflows activos</dt>
-                <dd className="mt-1 text-sm text-slate-700">0</dd>
+                <dt className="text-xs text-slate-400">Flujos activos</dt>
+                <dd className="mt-1 text-sm text-slate-700">{activeCount}</dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-400">Ejecuciones</dt>
-                <dd className="mt-1 text-sm text-slate-700">Ninguna</dd>
+                <dt className="text-xs text-slate-400">Webhook de ingesta</dt>
+                <dd className="mt-1 text-sm text-slate-700">
+                  {runtime.inboundWebhookConfigured
+                    ? 'Configurado (Bearer)'
+                    : 'Sin token'}
+                </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-400">Última comprobación</dt>
-                <dd className="mt-1 text-sm text-slate-700">Nunca</dd>
+                <dt className="text-xs text-slate-400">Persistencia</dt>
+                <dd className="mt-1 text-sm text-slate-700">
+                  {runtime.supabaseConnected ? 'Supabase' : 'Demo local'}
+                </dd>
               </div>
             </dl>
           </div>
@@ -102,8 +118,8 @@ export default async function AutomatizacionesPage() {
 
         <Card>
           <CardHeader
-            title="Arquitectura prevista"
-            description="Diseño de referencia, sin conexión real"
+            title="Arquitectura operativa"
+            description="Ingesta controlada y revisión humana"
           />
           <div className="p-5">
             <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr_auto_1fr] sm:items-center">
@@ -135,7 +151,7 @@ export default async function AutomatizacionesPage() {
             </div>
             <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
               Cualquier envío necesitará aprobación humana explícita. El flujo
-              no puede enviar correos por sí solo.
+              no puede enviar correos ni crear incidencias por sí solo.
             </p>
           </div>
         </Card>
@@ -143,8 +159,8 @@ export default async function AutomatizacionesPage() {
 
       <Card className="mb-5">
         <CardHeader
-          title="Flujos propuestos"
-          description={`${automations.length} definiciones en estado de borrador o propuesta`}
+          title="Flujos configurados"
+          description={`${automations.length} definiciones registradas`}
         />
         <div className="grid gap-4 p-5 md:grid-cols-2">
           {automations.map((automation) => (
@@ -170,7 +186,7 @@ export default async function AutomatizacionesPage() {
               </p>
               <dl className="mt-3 space-y-2 text-xs">
                 <div>
-                  <dt className="text-slate-400">Disparador previsto</dt>
+                  <dt className="text-slate-400">Disparador</dt>
                   <dd className="mt-0.5 text-slate-600">
                     {automation.trigger}
                   </dd>
@@ -190,26 +206,42 @@ export default async function AutomatizacionesPage() {
       <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
         <Card>
           <CardHeader
-            title="Ejecuciones"
-            description="Historial de automatizaciones"
+            title="Integraciones activas"
+            description="Resumen de servicios del panel"
           />
-          <EmptyState
-            title="Sin ejecuciones registradas"
-            description="No hay workflows activos ni historial de ejecuciones en el entorno de demostración."
-          />
+          <div className="divide-y divide-slate-100">
+            {integrations.map((integration) => (
+              <div
+                key={integration.id}
+                className="flex items-center justify-between gap-3 px-5 py-3.5"
+              >
+                <div>
+                  <p className="text-sm font-medium text-slate-800">
+                    {integration.name}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {integration.detail}
+                  </p>
+                </div>
+                <Badge tone={statusTone(integration.status)}>
+                  {integration.status}
+                </Badge>
+              </div>
+            ))}
+          </div>
         </Card>
 
         <Card>
           <CardHeader
             title="Salvaguardas"
-            description="Reglas mínimas antes de activar cualquier flujo"
+            description="Reglas mínimas de operación"
           />
           <ul className="space-y-3 p-5">
             {[
               'Aprobación humana antes de cualquier envío.',
               'Credenciales solo en servidor, nunca en NEXT_PUBLIC_.',
               'Registro obligatorio en auditoría.',
-              'Flujos idempotentes y con límite de reintentos.',
+              'Flujos idempotentes mediante externalRef.',
             ].map((item) => (
               <li
                 key={item}

@@ -4,7 +4,9 @@ import type {
   Authority,
   Automation,
   Communication,
+  CommunicationClassification,
   CommunicationReviewStatus,
+  DraftCommunicationInput,
   InboundCommunicationInput,
   Integration,
   Meeting,
@@ -15,6 +17,8 @@ import type {
   PermitDocument,
   RaceEdition,
   Task,
+  TaskInput,
+  TaskStatus,
 } from '@/types';
 
 /** Actualización permitida de una comunicación desde la bandeja de entrada. */
@@ -22,6 +26,11 @@ export interface CommunicationUpdate {
   reviewStatus?: CommunicationReviewStatus;
   /** `null` desasocia el expediente; `undefined` no lo modifica. */
   permitCode?: string | null;
+  classification?: CommunicationClassification;
+  approvedByHuman?: boolean;
+  subject?: string;
+  body?: string;
+  createdTaskId?: string;
 }
 
 export interface IngestCommunicationResult {
@@ -33,11 +42,6 @@ export interface IngestCommunicationResult {
 /**
  * Contrato único de acceso a datos.
  * Las páginas y servicios dependen de esta interfaz, no de una fuente concreta.
- *
- * El repositorio demo implementa lectura y escritura local. El repositorio
- * Supabase implementa solo lectura: las escrituras lanzan
- * `RepositoryWriteUnavailableError` hasta que se aprueben las migraciones y
- * la autenticación.
  */
 export interface DataRepository {
   listRaceEditions(): Promise<RaceEdition[]>;
@@ -45,6 +49,8 @@ export interface DataRepository {
   listPermits(): Promise<Permit[]>;
   getPermit(code: string): Promise<Permit | null>;
   listTasks(): Promise<Task[]>;
+  createTask(input: TaskInput): Promise<Task>;
+  updateTaskStatus(id: string, status: TaskStatus): Promise<Task>;
   listDocuments(): Promise<PermitDocument[]>;
   listCommunications(): Promise<Communication[]>;
   listMessageTemplates(): Promise<MessageTemplate[]>;
@@ -60,6 +66,9 @@ export interface DataRepository {
   ingestCommunication(
     input: InboundCommunicationInput,
   ): Promise<IngestCommunicationResult>;
+  createDraftCommunication(
+    input: DraftCommunicationInput,
+  ): Promise<Communication>;
   updateCommunication(
     id: string,
     update: CommunicationUpdate,

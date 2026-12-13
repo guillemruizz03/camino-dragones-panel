@@ -6,7 +6,7 @@ import { Route } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { isNavItemActive, NAV_ITEMS } from './nav-items';
 
-export function Sidebar() {
+export function Sidebar({ isSupabase = false }: { isSupabase?: boolean }) {
   const pathname = usePathname();
 
   return (
@@ -66,10 +66,12 @@ export function Sidebar() {
       <div className="m-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          Entorno de demostración
+          {isSupabase ? 'Supabase desarrollo' : 'Entorno de demostración'}
         </div>
         <p className="mt-1 text-xs leading-relaxed text-slate-500">
-          Solo datos ficticios. Sin conexiones corporativas.
+          {isSupabase
+            ? 'Persistencia activa en Supabase y recepción vía n8n.'
+            : 'Solo datos ficticios. Sin conexiones corporativas.'}
         </p>
       </div>
     </aside>

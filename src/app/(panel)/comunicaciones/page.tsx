@@ -19,17 +19,20 @@ export default async function ComunicacionesPage({
     searchParams,
   ]);
 
+  const isSupabase = process.env.DATA_SOURCE === 'supabase';
+
   return (
     <>
       <PageHeader
         eyebrow="Seguimiento"
         title="Bandeja de entrada"
-        description="Revisa los correos recibidos, identifica su expediente y mantén la aprobación humana antes de cualquier respuesta."
+        description="Revisa los correos recibidos, clasifícalos, asócialos a su expediente y prepara borradores para aprobación humana."
       />
 
       <DemoNotice>
-        Gmail se conecta mediante n8n y el webhook del panel. En este entorno
-        los mensajes son ficticios y ningún envío sale del navegador.
+        {isSupabase
+          ? 'Conectado a Supabase y n8n/Gmail. Las comunicaciones, asociaciones y borradores persisten en Supabase; ningún correo se envía automáticamente.'
+          : 'Gmail se conecta mediante n8n y el webhook del panel. En modo demo los mensajes se guardan en el almacén local y ningún envío sale del navegador.'}
       </DemoNotice>
 
       <CommunicationsWorkspace

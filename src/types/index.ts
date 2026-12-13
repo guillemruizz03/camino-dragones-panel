@@ -3,7 +3,7 @@ export type { Permit, PermitStatus, PermitType } from './expediente';
 export type { RaceEdition } from './edicion';
 export type { Authority } from './autoridad';
 export type { Meeting, MeetingInput, MeetingStatus } from './reunion';
-export type { Task, TaskStatus } from './tarea';
+export type { Task, TaskInput, TaskStatus } from './tarea';
 export type {
   DocumentCategory,
   DocumentRow,
@@ -13,10 +13,12 @@ export type {
 export type {
   Communication,
   CommunicationChannel,
+  CommunicationClassification,
   CommunicationDirection,
   CommunicationReviewStatus,
   CommunicationRow,
   CommunicationStatus,
+  DraftCommunicationInput,
   InboundCommunicationInput,
   MessageTemplate,
 } from './comunicacion';

@@ -3,14 +3,18 @@ import type {
   Communication,
   CommunicationRow,
   MessageTemplate,
+  Task,
 } from '@/types';
 import { getRepository } from '@/lib/repository';
+import { analyzeInboundCommunication } from '@/lib/inbound/analyzer';
 import {
   parseCommunicationUpdate,
+  parseDraftCommunication,
   parseInboundCommunication,
 } from '@/lib/validation/inbound';
 
-const ACTOR = 'Sistema de correo (demo)';
+const ACTOR = 'Sistema de correo';
+const TEAM_ACTOR = 'Equipo de permisos';
 
 export interface CommunicationStats {
   total: number;
@@ -63,8 +67,8 @@ export function getCommunicationStats(
     reviewed: communications.filter(
       (communication) => communication.reviewStatus === 'Revisada',
     ).length,
-    imported: communications.filter(
-      (communication) => Boolean(communication.externalRef),
+    imported: communications.filter((communication) =>
+      Boolean(communication.externalRef),
     ).length,
   };
 }
@@ -74,30 +78,131 @@ export async function getMessageTemplates(): Promise<MessageTemplate[]> {
 }
 
 /**
- * Registra un correo normalizado por n8n.
- * La deduplicación se delega al repositorio mediante `externalRef`.
+ * Registra un correo normalizado por n8n, lo clasifica, intenta asociarlo a
+ * un expediente existente y crea una tarea si detecta un plazo o requerimiento.
  */
 export async function ingestInboundCommunication(raw: unknown) {
   const input = parseInboundCommunication(raw);
   const repository = getRepository();
-  const result = await repository.ingestCommunication(input);
+  const [permits, authorities] = await Promise.all([
+    repository.listPermits(),
+    repository.listAuthorities(),
+  ]);
+
+  const analysis = analyzeInboundCommunication(input, permits, authorities);
+
+  const result = await repository.ingestCommunication({
+    ...input,
+    permitCode: analysis.permit?.code ?? input.permitCode,
+    authorityId: analysis.authority?.id ?? input.authorityId,
+    classification: analysis.classification,
+    extractedDeadlineISO: analysis.deadline?.deadlineISO,
+    extractedDeadlineReason: analysis.deadline?.reason,
+  });
+
+  let createdTask: Task | undefined;
+  let finalCommunication = result.communication;
 
   if (result.created) {
+    const shouldCreateTask =
+      Boolean(analysis.deadline) ||
+      analysis.classification === 'Requerimiento' ||
+      analysis.classification === 'Subsanación';
+
+    if (shouldCreateTask) {
+      const requiresHumanApproval =
+        analysis.classification === 'Requerimiento' ||
+        analysis.classification === 'Subsanación';
+
+      createdTask = await repository.createTask({
+        title: `[${analysis.classification}] ${input.subject}`.slice(0, 180),
+        permitId: finalCommunication.permitId,
+        permitCode:
+          finalCommunication.permitCode !== 'Sin expediente'
+            ? finalCommunication.permitCode
+            : undefined,
+        dueAt: analysis.deadline?.deadlineISO,
+        priority: requiresHumanApproval ? 'Alta' : 'Media',
+        status: 'Pendiente',
+        assignedAgent: 'n8n_ingesta',
+        requiresHumanApproval,
+      });
+
+      finalCommunication = await repository.updateCommunication(
+        finalCommunication.id,
+        { createdTaskId: createdTask.id },
+      );
+
+      await repository.recordAuditEvent({
+        action: 'Tarea automática creada desde correo',
+        entityType: 'Tarea',
+        entityId: createdTask.id,
+        entityCode: createdTask.code,
+        actor: ACTOR,
+        detail: `${createdTask.title}${
+          analysis.deadline
+            ? ` · plazo ${analysis.deadline.deadlineISO}`
+            : ''
+        }`,
+        category: 'Expediente',
+      });
+    }
+
+    const parts = [
+      `[${analysis.classification}]`,
+      `Correo de ${input.fromName ?? input.fromEmail ?? 'remitente no disponible'}`,
+      input.subject,
+    ];
+    if (analysis.deadline) {
+      parts.push(`Plazo: ${analysis.deadline.deadlineISO}`);
+    }
+
     await repository.recordAuditEvent({
       action: 'Correo entrante registrado',
       entityType: 'Comunicación',
-      entityId: result.communication.id,
-      entityCode: result.communication.permitCode,
+      entityId: finalCommunication.id,
+      entityCode:
+        finalCommunication.permitCode !== 'Sin expediente'
+          ? finalCommunication.permitCode
+          : undefined,
       actor: ACTOR,
-      detail: `Correo de ${input.fromName ?? input.fromEmail ?? 'remitente no disponible'} · ${input.subject}`,
+      detail: parts.join(' · '),
       category: 'Comunicación',
     });
   }
 
-  return result;
+  return {
+    created: result.created,
+    communication: finalCommunication,
+    createdTask,
+  };
 }
 
-/** Marca una comunicación como revisada o pendiente y la asocia a un expediente. */
+/** Crea un borrador persistente para revisión humana (nunca envía). */
+export async function createDraftCommunication(
+  raw: unknown,
+): Promise<Communication> {
+  const input = parseDraftCommunication(raw);
+  const repository = getRepository();
+  const communication = await repository.createDraftCommunication(input);
+
+  await repository.recordAuditEvent({
+    action: 'Borrador preparado para revisión humana',
+    entityType: 'Comunicación',
+    entityId: communication.id,
+    entityCode:
+      communication.permitCode !== 'Sin expediente'
+        ? communication.permitCode
+        : undefined,
+    actor: TEAM_ACTOR,
+    detail: communication.subject,
+    category: 'Comunicación',
+  });
+
+  return communication;
+}
+
+/** Marca una comunicación como revisada/pendiente, la asocia o aprueba borrador. */
 export async function updateCommunication(
   id: string,
   raw: unknown,
@@ -105,18 +210,34 @@ export async function updateCommunication(
   const update = parseCommunicationUpdate(raw);
   const repository = getRepository();
   const communication = await repository.updateCommunication(id, update);
+  const entityCode =
+    communication.permitCode !== 'Sin expediente'
+      ? communication.permitCode
+      : undefined;
 
   if (update.permitCode !== undefined) {
     await repository.recordAuditEvent({
       action: 'Comunicación asociada a expediente',
       entityType: 'Comunicación',
       entityId: communication.id,
-      entityCode: communication.permitCode,
-      actor: ACTOR,
+      entityCode,
+      actor: TEAM_ACTOR,
       detail:
         communication.permitCode === 'Sin expediente'
           ? 'Se retira la asociación de la comunicación.'
           : `Se asocia la comunicación al expediente ${communication.permitCode}.`,
+      category: 'Comunicación',
+    });
+  }
+
+  if (update.classification !== undefined) {
+    await repository.recordAuditEvent({
+      action: 'Clasificación actualizada',
+      entityType: 'Comunicación',
+      entityId: communication.id,
+      entityCode,
+      actor: TEAM_ACTOR,
+      detail: `${communication.subject} · ${update.classification}`,
       category: 'Comunicación',
     });
   }
@@ -129,8 +250,22 @@ export async function updateCommunication(
           : 'Comunicación marcada como pendiente',
       entityType: 'Comunicación',
       entityId: communication.id,
-      entityCode: communication.permitCode,
-      actor: ACTOR,
+      entityCode,
+      actor: TEAM_ACTOR,
+      detail: communication.subject,
+      category: 'Comunicación',
+    });
+  }
+
+  if (update.approvedByHuman !== undefined) {
+    await repository.recordAuditEvent({
+      action: update.approvedByHuman
+        ? 'Borrador aprobado por revisión humana'
+        : 'Aprobación retirada del borrador',
+      entityType: 'Comunicación',
+      entityId: communication.id,
+      entityCode,
+      actor: TEAM_ACTOR,
       detail: communication.subject,
       category: 'Comunicación',
     });

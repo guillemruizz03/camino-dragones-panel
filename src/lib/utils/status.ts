@@ -26,6 +26,14 @@ const TONES: Record<string, StatusTone> = {
   Realizada: 'success',
   Cancelada: 'danger',
   Revisada: 'success',
+  'En curso': 'info',
+  Conectado: 'success',
+  Activo: 'success',
+  Requerimiento: 'danger',
+  Subsanación: 'warning',
+  Autorización: 'success',
+  Solicitud: 'info',
+  Comunicación: 'neutral',
 };
 
 export function statusTone(status: string): StatusTone {

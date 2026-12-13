@@ -23,3 +23,15 @@ export interface Task {
   dueAt?: string;
   requiresHumanApproval?: boolean;
 }
+
+/** Entrada para crear una tarea desde la ingesta o el panel. */
+export interface TaskInput {
+  title: string;
+  permitId?: string;
+  permitCode?: string;
+  dueAt?: string;
+  priority?: Priority;
+  status?: TaskStatus;
+  assignedAgent?: string;
+  requiresHumanApproval?: boolean;
+}

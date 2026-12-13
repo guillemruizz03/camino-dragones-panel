@@ -21,6 +21,14 @@ export type CommunicationStatus =
 /** Estado de revisión en la bandeja de entrada. */
 export type CommunicationReviewStatus = 'Pendiente' | 'Revisada';
 
+/** Clasificación administrativa del correo o comunicación. */
+export type CommunicationClassification =
+  | 'Requerimiento'
+  | 'Autorización'
+  | 'Solicitud'
+  | 'Subsanación'
+  | 'Comunicación';
+
 export interface Communication {
   id: string;
   permitCode: string;
@@ -47,6 +55,10 @@ export interface Communication {
   gmailThreadId?: string;
   authorityId?: string;
   authorityName?: string;
+  classification?: CommunicationClassification;
+  extractedDeadlineISO?: string;
+  extractedDeadlineReason?: string;
+  createdTaskId?: string;
 }
 
 /** Datos normalizados que llegan desde n8n a partir de un correo. */
@@ -63,6 +75,19 @@ export interface InboundCommunicationInput {
   authorityId?: string;
   /** Expediente ya identificado por n8n; opcional y nunca inventado. */
   permitCode?: string;
+  classification?: CommunicationClassification;
+  extractedDeadlineISO?: string;
+  extractedDeadlineReason?: string;
+  createdTaskId?: string;
+}
+
+/** Entrada para crear un borrador persistente para revisión humana. */
+export interface DraftCommunicationInput {
+  permitCode?: string;
+  subject: string;
+  body: string;
+  channel?: CommunicationChannel;
+  replyToId?: string;
 }
 
 export interface MessageTemplate {

@@ -17,18 +17,25 @@ export default async function AuditoriaPage() {
   ]);
   const stats = getAuditStats(events);
 
+  const isSupabase = process.env.DATA_SOURCE === 'supabase';
+
   return (
     <>
       <PageHeader
         eyebrow="Trazabilidad"
         title="Auditoría"
         description="Consulta los eventos registrados en el panel y exporta el resultado filtrado."
-        actions={<Badge tone="neutral">Registro local · demo</Badge>}
+        actions={
+          <Badge tone={isSupabase ? 'success' : 'neutral'}>
+            {isSupabase ? 'Supabase desarrollo' : 'Registro local · demo'}
+          </Badge>
+        }
       />
 
       <DemoNotice>
-        El registro es ficticio y no persistente. En la versión conectada, cada
-        cambio deberá guardar actor, acción, entidad, fecha y detalle.
+        {isSupabase
+          ? 'Registro persistente en Supabase (demo_audit_events). Cada ingesta, revisión, tarea, borrador y cambio de calendario queda trazado.'
+          : 'El registro es local al modo demo. Cada cambio guarda actor, acción, entidad, fecha y detalle.'}
       </DemoNotice>
 
       <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

@@ -16,6 +16,8 @@ export default async function CalendarioPage({
     searchParams,
   ]);
 
+  const isSupabase = process.env.DATA_SOURCE === 'supabase';
+
   return (
     <>
       <PageHeader
@@ -25,8 +27,9 @@ export default async function CalendarioPage({
       />
 
       <DemoNotice>
-        Las reuniones se guardan en el almacén local del modo demo. No hay
-        sincronización con calendarios externos ni envío de invitaciones.
+        {isSupabase
+          ? 'Las reuniones, tareas generadas desde correos y vencimientos persisten en Supabase. No hay envío automático de invitaciones externas.'
+          : 'Las reuniones se guardan en el almacén local del modo demo. No hay sincronización con calendarios externos ni envío de invitaciones.'}
       </DemoNotice>
 
       <CalendarView

@@ -42,6 +42,13 @@ export function AuditTable({
     () => Array.from(new Set(events.map((event) => event.category))),
     [events],
   );
+  const permitCodes = useMemo(
+    () =>
+      Array.from(new Set(permits.map((permit) => permit.code))).filter(
+        (code) => !code.startsWith('='),
+      ),
+    [permits],
+  );
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -148,9 +155,9 @@ export function AuditTable({
           className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-200"
         >
           <option value="Todos">Todos los expedientes</option>
-          {permits.map((permit) => (
-            <option key={permit.code} value={permit.code}>
-              {permit.code}
+          {permitCodes.map((code) => (
+            <option key={code} value={code}>
+              {code}
             </option>
           ))}
         </select>
