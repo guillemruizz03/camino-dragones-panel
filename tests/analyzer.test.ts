@@ -70,6 +70,14 @@ describe('clasificación y análisis de correos entrantes', () => {
         '2026-12-13',
       )?.deadlineISO,
     ).toBe('2026-12-29');
+
+    expect(
+      extractDeadline(
+        'Confirmación de reunión técnica',
+        'La reunión se celebrará el 18 de diciembre de 2026 a las 10:00 en la sede.',
+        '2026-12-13',
+      ),
+    ).toBeUndefined();
   });
 
   it('no interpreta una fecha suelta como plazo', () => {

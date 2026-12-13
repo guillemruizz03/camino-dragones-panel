@@ -486,6 +486,10 @@ export function createSupabaseRepository(): DataRepository {
     id: string,
     status: TaskStatus,
   ): Promise<Task> {
+    if (!UUID_RE.test(id)) {
+      throw new RepositoryNotFoundError('la tarea', id);
+    }
+
     const { data, error } = await client()
       .from('demo_tasks')
       .update({ status: TASK_STATUS_TO_DB[status] ?? status })
@@ -583,6 +587,10 @@ export function createSupabaseRepository(): DataRepository {
   async function loadSingleEnrichedCommunication(
     id: string,
   ): Promise<Communication | null> {
+    if (!UUID_RE.test(id)) {
+      return null;
+    }
+
     const { data, error } = await client()
       .from('demo_communications')
       .select(COMMUNICATION_COLUMNS)
@@ -871,7 +879,7 @@ export function createSupabaseRepository(): DataRepository {
     let authorityName: string | undefined;
     let permitCode: string | undefined;
 
-    if (input.authorityId) {
+    if (input.authorityId && UUID_RE.test(input.authorityId)) {
       const { data } = await client()
         .from('demo_authorities')
         .select('name')
@@ -880,7 +888,7 @@ export function createSupabaseRepository(): DataRepository {
       authorityName = (data as { name: string } | null)?.name;
     }
 
-    if (input.permitId) {
+    if (input.permitId && UUID_RE.test(input.permitId)) {
       const { data } = await client()
         .from('demo_permits')
         .select('reference_code')
