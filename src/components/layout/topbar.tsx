@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, Route, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import {
   getSectionLabel,
@@ -51,6 +52,19 @@ export function Topbar({ isSupabase = false }: { isSupabase?: boolean }) {
             >
               <Menu size={20} aria-hidden="true" />
             </button>
+            <Link
+              href="/"
+              className="shrink-0 rounded-md bg-white px-1 py-0.5 lg:hidden"
+            >
+              <Image
+                src="/brand/logo_negro.png"
+                alt="Camino de Dragones"
+                width={840}
+                height={525}
+                priority
+                className="h-9 w-auto object-contain"
+              />
+            </Link>
             <div className="min-w-0">
               <p className="truncate text-xs text-slate-400">
                 Camino de Dragones / {section}
@@ -88,18 +102,17 @@ export function Topbar({ isSupabase = false }: { isSupabase?: boolean }) {
             onClick={() => setOpen(false)}
           />
           <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <Link href="/" className="flex items-center gap-2.5">
-                <span className="grid h-9 w-9 place-items-center rounded-lg bg-slate-900 text-white">
-                  <Route size={18} strokeWidth={1.8} aria-hidden="true" />
-                </span>
-                <span>
-                  <span className="block text-sm font-semibold text-slate-900">
-                    Camino de Dragones
-                  </span>
-                  <span className="block text-xs text-slate-500">
-                    Gestión de permisos
-                  </span>
+            <div className="flex items-center justify-between border-b border-slate-100 bg-white px-5 py-4">
+              <Link href="/" className="block bg-white">
+                <Image
+                  src="/brand/logo_negro.png"
+                  alt="Camino de Dragones"
+                  width={840}
+                  height={525}
+                  className="h-12 w-auto object-contain"
+                />
+                <span className="mt-1 block text-xs font-medium text-slate-500">
+                  Gestión de permisos
                 </span>
               </Link>
               <button

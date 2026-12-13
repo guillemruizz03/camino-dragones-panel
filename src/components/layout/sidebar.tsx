@@ -1,8 +1,8 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Route } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { isNavItemActive, NAV_ITEMS } from './nav-items';
 
@@ -11,18 +11,21 @@ export function Sidebar({ isSupabase = false }: { isSupabase?: boolean }) {
 
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
-      <div className="border-b border-slate-100 px-6 py-5">
-        <Link href="/" className="flex items-center gap-3">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-slate-900 text-white">
-            <Route size={18} strokeWidth={1.8} aria-hidden="true" />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold text-slate-900">
-              Camino de Dragones
-            </span>
-            <span className="block text-xs text-slate-500">
-              Gestión de permisos
-            </span>
+      <div className="border-b border-slate-100 bg-white px-5 py-4">
+        <Link
+          href="/"
+          className="block rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-slate-300"
+        >
+          <Image
+            src="/brand/logo_negro.png"
+            alt="Camino de Dragones"
+            width={840}
+            height={525}
+            priority
+            className="h-auto w-36 object-contain"
+          />
+          <span className="mt-1.5 block text-xs font-medium text-slate-500">
+            Gestión de permisos
           </span>
         </Link>
       </div>

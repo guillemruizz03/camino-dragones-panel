@@ -9,6 +9,8 @@ const eslintConfig = [
   {
     ignores: [
       '.next/**',
+      '.agents/**',
+      '.aider-desk/**',
       'node_modules/**',
       'out/**',
       'build/**',
