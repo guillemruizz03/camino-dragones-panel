@@ -43,11 +43,24 @@ npm run demo:inbound # simula el webhook de n8n con un correo ficticio
 | `/expedientes` | Listado con búsqueda y filtros |
 | `/expedientes/[codigo]` | Ficha del expediente |
 | `/calendario` | Reuniones editables, vistas mensual/semanal/diaria, plazos y tareas |
-| `/documentacion` | Documentos y checklist por expediente |
+| `/documentacion` | Documentos del proyecto (Markdown y descargas), documentos y checklist por expediente |
+| `/documentacion/proyecto/[slug]` | Lectura de un documento del proyecto |
+| `/estrategia` | To-do de la estrategia de permisos 2027: tareas generales y municipios |
 | `/comunicaciones` | Bandeja de entrada, revisión, asociación y borradores locales |
 | `/github` | Integración preparada, no conectada |
 | `/automatizaciones` | Flujos n8n propuestos, sin ejecución |
 | `/auditoria` | Eventos demo, filtros y exportación CSV local |
+
+## Documentos del proyecto y estrategia 2027
+
+- Los documentos de la carrera viven en `content/documentacion/` (no en
+  `docs/`, que es la documentación técnica). Cada `.md` aparece en
+  `/documentacion`; el resto de archivos (`.docx`, `.pdf`…) se ofrecen para
+  descargar.
+- El to-do de `/estrategia` parte de `content/estrategia-2027.json` y guarda el
+  progreso en `.data/estrategia-2027.json` (ignorado por Git). No usa Supabase.
+
+Detalle y cómo añadir documentos: [`docs/DOCUMENTOS_Y_ESTRATEGIA.md`](docs/DOCUMENTOS_Y_ESTRATEGIA.md).
 
 ## Arquitectura
 

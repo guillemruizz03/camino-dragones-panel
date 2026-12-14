@@ -1,0 +1,40 @@
+{
+  "objetivoInstancias": 46,
+  "pasos": {
+    "Nuevo 2027": [
+      { "id": "sede", "titulo": "Localizar la sede electrónica (e-TRAM o sede propia)" },
+      { "id": "tramite", "titulo": "Buscar si tiene trámite específico o modelo PDF" },
+      { "id": "ordenanza", "titulo": "Leer la ordenanza fiscal de ocupación de vía pública (exenciones)" },
+      { "id": "llamada", "titulo": "Llamar al ayuntamiento y apuntar el técnico de contacto" },
+      { "id": "instancia", "titulo": "Presentar la instancia (o el trámite específico) con el dossier" },
+      { "id": "justificante", "titulo": "Guardar el justificante con número de registro" },
+      { "id": "correo", "titulo": "Enviar correo al técnico con el registro y el dossier" },
+      { "id": "resolucion", "titulo": "Resolución o respuesta del ayuntamiento recibida" }
+    ],
+    "Repetido": [
+      { "id": "expediente", "titulo": "Localizar el expediente de 2026 (número, resolución y técnico)" },
+      { "id": "cambios", "titulo": "Revisar qué cambia respecto a 2026 (sitio, hora, tipo)" },
+      { "id": "instancia", "titulo": "Presentar la instancia citando la autorización de 2026" },
+      { "id": "justificante", "titulo": "Guardar el justificante con número de registro" },
+      { "id": "resolucion", "titulo": "Resolución o respuesta del ayuntamiento recibida" }
+    ],
+    "Solo 2026": [
+      { "id": "cortesia", "titulo": "Aviso de cortesía (opcional)" }
+    ]
+  },
+  "tareas": [
+    { "id": "t1", "bloque": "Preparación", "titulo": "Conseguir la lista de municipios de la ruta 2026 y la de 2027", "nota": "", "estado": "pendiente" },
+    { "id": "t2", "bloque": "Preparación", "titulo": "Cruzar las dos listas y dar de alta cada municipio abajo (Nuevo 2027, Repetido o Solo 2026)", "nota": "", "estado": "pendiente" },
+    { "id": "t3", "bloque": "Preparación", "titulo": "Confirmar el municipio de salida (primer punto)", "nota": "", "estado": "pendiente" },
+    { "id": "t4", "bloque": "Preparación", "titulo": "Aclarar la excepción en el recuento de las 46 instancias", "nota": "", "estado": "pendiente" },
+    { "id": "t5", "bloque": "Preparación", "titulo": "Tener el certificado de representante de la entidad", "nota": "Las entidades tienen que presentar por vía electrónica.", "estado": "pendiente" },
+    { "id": "t6", "bloque": "Preparación", "titulo": "Preparar el dossier común", "nota": "Presentación de la carrera, reglamento, seguro de RC, estatutos o CIF y acreditación de la representación.", "estado": "pendiente" },
+    { "id": "t7", "bloque": "Preparación", "titulo": "Preparar la plantilla de «Exposo i sol·licito» en catalán (relevo y paso)", "nota": "", "estado": "pendiente" },
+    { "id": "t8", "bloque": "Preparación", "titulo": "Comprobar si alguna tasa de los municipios nuevos se paga por XALOC (Diputació de Girona)", "nota": "", "estado": "pendiente" },
+    { "id": "t9", "bloque": "Servei Català de Trànsit", "titulo": "Confirmar con el Servei Territorial de Girona o Barcelona el formato de la comunicación", "nota": "Su web no menciona carreras a pie no competitivas ni el RD 450/2026.", "estado": "pendiente" },
+    { "id": "t10", "bloque": "Servei Català de Trànsit", "titulo": "Reunir los justificantes de las 46 instancias", "nota": "El SCT pide constancia de la comunicación a todos los ayuntamientos del recorrido.", "estado": "pendiente" },
+    { "id": "t11", "bloque": "Servei Català de Trànsit", "titulo": "Presentar la comunicación al SCT por petició genèrica", "nota": "Una sola comunicación para Girona y Barcelona. 10 días hábiles de antelación como mínimo.", "estado": "pendiente" },
+    { "id": "t12", "bloque": "Servei Català de Trànsit", "titulo": "Pagar la tasa (26,25 €, importe de 2026) y guardar el justificante", "nota": "", "estado": "pendiente" }
+  ],
+  "municipios": []
+}

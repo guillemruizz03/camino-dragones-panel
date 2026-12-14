@@ -36,3 +36,25 @@ export type {
   Integration,
   IntegrationStatus,
 } from './integracion';
+export type {
+  ProjectAttachment,
+  ProjectDocument,
+  ProjectDocumentContent,
+} from './documento-proyecto';
+export type {
+  EstadoTarea,
+  EstrategiaPermisos,
+  EstrategiaVista,
+  GrupoMunicipio,
+  MunicipioAlta,
+  MunicipioEstrategia,
+  MunicipioPatch,
+  MunicipioVista,
+  PasoEstrategia,
+  PasoMunicipioVista,
+  Provincia,
+  ResumenEstrategia,
+  TareaEstrategia,
+  TareaPatch,
+  TipoMunicipio,
+} from './estrategia';
