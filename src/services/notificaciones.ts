@@ -1,6 +1,6 @@
 import 'server-only';
 import type { PanelNotification } from '@/types';
-import { DEMO_TODAY, NOT_AVAILABLE, UPCOMING_WINDOW_DAYS } from '@/lib/constants';
+import { getCurrentISODate, NOT_AVAILABLE, UPCOMING_WINDOW_DAYS } from '@/lib/constants';
 import { getRepository } from '@/lib/repository';
 import { daysUntil } from '@/lib/utils/date';
 import { upcomingMeetings } from './reuniones';
@@ -12,6 +12,7 @@ import { upcomingMeetings } from './reuniones';
  * vencimiento o una tarea que existe en la fuente de datos.
  */
 export async function getNotifications(): Promise<PanelNotification[]> {
+  const today = getCurrentISODate();
   const repository = getRepository();
   const [meetings, communications, permits, tasks] = await Promise.all([
     repository.listMeetings(),
@@ -63,7 +64,7 @@ export async function getNotifications(): Promise<PanelNotification[]> {
 
   permits
     .filter((permit) => {
-      const remaining = daysUntil(permit.deadlineISO, DEMO_TODAY);
+      const remaining = daysUntil(permit.deadlineISO, today);
       return remaining >= 0 && remaining <= UPCOMING_WINDOW_DAYS;
     })
     .forEach((permit) => {
@@ -80,7 +81,7 @@ export async function getNotifications(): Promise<PanelNotification[]> {
   tasks
     .filter((task) => task.status !== 'Completada')
     .forEach((task) => {
-      const remaining = daysUntil(task.dateISO, DEMO_TODAY);
+      const remaining = daysUntil(task.dateISO, today);
       const taskHref =
         task.code && task.code !== 'Sin expediente'
           ? `/expedientes/${task.code}`

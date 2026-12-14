@@ -9,6 +9,9 @@ export interface SystemRuntimeStatus {
   inboundWebhookConfigured: boolean;
   n8nUrl: string;
   n8nReachable: boolean;
+  geminiApiKeyConfigured: boolean;
+  personalGmailAddress: string | null;
+  corporateGmailAddress: string | null;
 }
 
 export interface IntegrationsOverview {
@@ -39,6 +42,9 @@ export async function getSystemRuntimeStatus(): Promise<SystemRuntimeStatus> {
   );
   const n8nUrl = (process.env.N8N_URL ?? 'http://localhost:5678').trim();
   const n8nReachable = await checkN8nHealth(n8nUrl);
+  const geminiApiKeyConfigured = Boolean(process.env.GEMINI_API_KEY?.trim());
+  const personalGmailAddress = process.env.GMAIL_PERSONAL_ADDRESS?.trim() || null;
+  const corporateGmailAddress = process.env.GMAIL_CORPORATE_ADDRESS?.trim() || null;
 
   return {
     dataSource,
@@ -46,6 +52,9 @@ export async function getSystemRuntimeStatus(): Promise<SystemRuntimeStatus> {
     inboundWebhookConfigured,
     n8nUrl,
     n8nReachable,
+    geminiApiKeyConfigured,
+    personalGmailAddress,
+    corporateGmailAddress,
   };
 }
 

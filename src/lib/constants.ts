@@ -2,11 +2,17 @@ export const APP_NAME = 'Camino de Dragones';
 export const APP_SUBTITLE = 'Gestión de permisos';
 export const APP_VERSION = '0.2.0';
 
-/**
- * Fecha de referencia del entorno de demostración.
- * Se mantiene fija para que métricas y calendario sean deterministas.
- */
-export const DEMO_TODAY = '2026-12-13';
+/** Fecha actual del panel según la zona horaria del proyecto. */
+export function getCurrentISODate(): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Madrid',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const value = (type: string) => parts.find((part) => part.type === type)?.value;
+  return `${value('year')}-${value('month')}-${value('day')}`;
+}
 
 /** Ventana usada para calcular los próximos vencimientos del panel. */
 export const UPCOMING_WINDOW_DAYS = 15;

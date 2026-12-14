@@ -83,6 +83,9 @@ export async function getMessageTemplates(): Promise<MessageTemplate[]> {
  */
 export async function ingestInboundCommunication(raw: unknown) {
   const input = parseInboundCommunication(raw);
+  // La conexión actual es la cuenta personal. El flujo corporativo enviará
+  // mailboxId='corporate' cuando esa cuenta se autorice en n8n.
+  const mailboxId = input.mailboxId ?? 'personal';
   const repository = getRepository();
   const [permits, authorities] = await Promise.all([
     repository.listPermits(),
@@ -93,6 +96,7 @@ export async function ingestInboundCommunication(raw: unknown) {
 
   const result = await repository.ingestCommunication({
     ...input,
+    mailboxId,
     permitCode: analysis.permit?.code ?? input.permitCode,
     authorityId: analysis.authority?.id ?? input.authorityId,
     classification: analysis.classification,

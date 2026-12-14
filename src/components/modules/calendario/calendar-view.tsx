@@ -21,7 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { DEMO_TODAY } from '@/lib/constants';
+import { getCurrentISODate } from '@/lib/constants';
 import {
   addDaysISO,
   dateFromISO,
@@ -87,9 +87,10 @@ export function CalendarView({
   initialMeetingId?: string;
 }) {
   const router = useRouter();
-  const today = parseISODate(DEMO_TODAY);
+  const todayISO = getCurrentISODate();
+  const today = parseISODate(todayISO);
   const [mode, setMode] = useState<CalendarMode>('mes');
-  const [selectedISO, setSelectedISO] = useState(DEMO_TODAY);
+  const [selectedISO, setSelectedISO] = useState(todayISO);
   const [cursor, setCursor] = useState({
     year: today.getUTCFullYear(),
     month: today.getUTCMonth(),
@@ -141,17 +142,17 @@ export function CalendarView({
   const selectedEvents = eventsByDate.get(selectedISO) ?? [];
 
   const upcoming = useMemo(() => {
-    const limit = addDaysISO(DEMO_TODAY, 7);
+    const limit = addDaysISO(todayISO, 7);
     return events
       .filter(
         (event) =>
           event.kind !== 'Tarea' &&
           event.status !== 'Cancelada' &&
-          event.dateISO >= DEMO_TODAY &&
+          event.dateISO >= todayISO &&
           event.dateISO <= limit,
       )
       .slice(0, 6);
-  }, [events]);
+  }, [events, todayISO]);
 
   const currentMonthLabel = monthLabel(cursor.year, cursor.month);
   const displayMonth =
@@ -175,8 +176,8 @@ export function CalendarView({
   }
 
   function goToday() {
-    setSelectedISO(DEMO_TODAY);
-    const date = parseISODate(DEMO_TODAY);
+    setSelectedISO(todayISO);
+    const date = parseISODate(todayISO);
     setCursor({ year: date.getUTCFullYear(), month: date.getUTCMonth() });
   }
 
@@ -351,7 +352,7 @@ export function CalendarView({
                   date.getUTCFullYear() === cursor.year;
                 const dayEvents = eventsByDate.get(iso) ?? [];
                 const selected = iso === selectedISO;
-                const isToday = iso === DEMO_TODAY;
+                const isToday = iso === todayISO;
 
                 return (
                   <button
@@ -425,7 +426,7 @@ export function CalendarView({
           <div className="grid grid-cols-1 divide-y divide-slate-100 sm:grid-cols-7 sm:divide-x sm:divide-y-0">
             {weekDays.map((iso, index) => {
               const dayEvents = eventsByDate.get(iso) ?? [];
-              const isToday = iso === DEMO_TODAY;
+              const isToday = iso === todayISO;
 
               return (
                 <div key={iso} className="min-h-24 p-2">

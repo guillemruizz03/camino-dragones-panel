@@ -21,6 +21,9 @@ export type CommunicationStatus =
 /** Estado de revisión en la bandeja de entrada. */
 export type CommunicationReviewStatus = 'Pendiente' | 'Revisada';
 
+/** Bandeja de correo a la que pertenece una comunicación entrante. */
+export type MailboxId = 'personal' | 'corporate';
+
 /** Clasificación administrativa del correo o comunicación. */
 export type CommunicationClassification =
   | 'Requerimiento'
@@ -53,6 +56,7 @@ export interface Communication {
   receivedAt?: string;
   webLink?: string;
   gmailThreadId?: string;
+  mailboxId?: MailboxId;
   authorityId?: string;
   authorityName?: string;
   classification?: CommunicationClassification;
@@ -72,6 +76,7 @@ export interface InboundCommunicationInput {
   receivedAt?: string;
   webLink?: string;
   gmailThreadId?: string;
+  mailboxId?: MailboxId;
   authorityId?: string;
   /** Expediente ya identificado por n8n; opcional y nunca inventado. */
   permitCode?: string;
@@ -88,6 +93,7 @@ export interface DraftCommunicationInput {
   body: string;
   channel?: CommunicationChannel;
   replyToId?: string;
+  mailboxId?: MailboxId;
 }
 
 export interface MessageTemplate {

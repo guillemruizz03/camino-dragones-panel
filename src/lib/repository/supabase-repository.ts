@@ -30,7 +30,6 @@ import type {
   RaceEditionRow,
   TaskRow,
 } from '@/types/database';
-import { messageTemplates } from '@/lib/demo-data';
 import { getSupabaseAdminClient } from '@/lib/supabase/admin';
 import { formatShortDate } from '@/lib/utils/date';
 import {
@@ -122,6 +121,7 @@ interface CommunicationMeta {
   receivedAt?: string;
   webLink?: string;
   gmailThreadId?: string;
+  mailboxId?: InboundCommunicationInput['mailboxId'];
   authorityId?: string;
   authorityName?: string;
   reviewStatus?: CommunicationReviewStatus;
@@ -187,6 +187,9 @@ function extractCommunicationMeta(
       ...(typeof details.gmailThreadId === 'string'
         ? { gmailThreadId: details.gmailThreadId }
         : {}),
+      ...(details.mailboxId === 'personal' || details.mailboxId === 'corporate'
+        ? { mailboxId: details.mailboxId }
+        : {}),
       ...(typeof details.authorityId === 'string'
         ? { authorityId: details.authorityId }
         : {}),
@@ -194,7 +197,7 @@ function extractCommunicationMeta(
         ? { authorityName: details.authorityName }
         : {}),
       ...(details.reviewStatus === 'Pendiente' ||
-      details.reviewStatus === 'Revisada'
+        details.reviewStatus === 'Revisada'
         ? { reviewStatus: details.reviewStatus }
         : {}),
       ...(typeof details.reviewedAt === 'string'
@@ -204,9 +207,9 @@ function extractCommunicationMeta(
           : {}),
       ...(typeof details.classification === 'string'
         ? {
-            classification:
-              details.classification as CommunicationClassification,
-          }
+          classification:
+            details.classification as CommunicationClassification,
+        }
         : {}),
       ...(typeof details.extractedDeadlineISO === 'string'
         ? { extractedDeadlineISO: details.extractedDeadlineISO }
@@ -255,6 +258,7 @@ function enrichCommunication(
     receivedAt: meta?.receivedAt ?? base.receivedAt,
     webLink: meta?.webLink,
     gmailThreadId: meta?.gmailThreadId,
+    mailboxId: meta?.mailboxId,
     authorityId,
     authorityName,
     reviewStatus,
@@ -337,17 +341,17 @@ export function createSupabaseRepository(): DataRepository {
     const [authorityResult, editionResult] = await Promise.all([
       row.authority_id
         ? client()
-            .from('demo_authorities')
-            .select(AUTHORITY_COLUMNS)
-            .eq('id', row.authority_id)
-            .maybeSingle()
+          .from('demo_authorities')
+          .select(AUTHORITY_COLUMNS)
+          .eq('id', row.authority_id)
+          .maybeSingle()
         : Promise.resolve({ data: null, error: null }),
       row.edition_id
         ? client()
-            .from('demo_race_editions')
-            .select(EDITION_COLUMNS)
-            .eq('id', row.edition_id)
-            .maybeSingle()
+          .from('demo_race_editions')
+          .select(EDITION_COLUMNS)
+          .eq('id', row.edition_id)
+          .maybeSingle()
         : Promise.resolve({ data: null, error: null }),
     ]);
 
@@ -604,10 +608,10 @@ export function createSupabaseRepository(): DataRepository {
     const [permitResult, authoritiesResult, metaResult] = await Promise.all([
       row.permit_id
         ? client()
-            .from('demo_permits')
-            .select(PERMIT_CODE_COLUMNS)
-            .eq('id', row.permit_id)
-            .maybeSingle()
+          .from('demo_permits')
+          .select(PERMIT_CODE_COLUMNS)
+          .eq('id', row.permit_id)
+          .maybeSingle()
         : Promise.resolve({ data: null, error: null }),
       client().from('demo_authorities').select(AUTHORITY_COLUMNS),
       client()
@@ -707,6 +711,7 @@ export function createSupabaseRepository(): DataRepository {
       receivedAt: input.receivedAt ?? insertedRow.created_at,
       webLink: input.webLink ?? null,
       gmailThreadId: input.gmailThreadId ?? null,
+      mailboxId: input.mailboxId ?? 'personal',
       authorityId: input.authorityId ?? null,
       authorityName: authorityName ?? null,
       classification: input.classification ?? 'Comunicación',
@@ -738,7 +743,7 @@ export function createSupabaseRepository(): DataRepository {
       .from('demo_communications')
       .insert({
         permit_id: permit?.id ?? null,
-        channel: input.channel ?? 'gmail_demo',
+        channel: input.channel ?? 'gmail',
         direction: 'draft',
         subject: input.subject.trim(),
         body: input.body.trim(),
@@ -761,6 +766,7 @@ export function createSupabaseRepository(): DataRepository {
         classification: 'Comunicación',
         reviewStatus: 'Pendiente',
         replyToId: input.replyToId ?? null,
+        mailboxId: input.mailboxId ?? 'personal',
       },
       'Equipo de permisos',
     );
@@ -1063,7 +1069,7 @@ export function createSupabaseRepository(): DataRepository {
     listDocuments,
     listCommunications,
     async listMessageTemplates() {
-      return structuredClone(messageTemplates) as MessageTemplate[];
+      return [] as MessageTemplate[];
     },
     listAuditEvents,
     async listIntegrations() {

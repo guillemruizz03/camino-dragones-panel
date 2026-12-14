@@ -186,6 +186,7 @@ export function createDemoRepository(
         receivedAt,
         webLink: input.webLink,
         gmailThreadId: input.gmailThreadId,
+        mailboxId: input.mailboxId ?? 'personal',
         authorityId: authority?.id,
         authorityName: authority?.name,
         classification: input.classification,
@@ -226,6 +227,7 @@ export function createDemoRepository(
         approvedByHuman: false,
         reviewStatus: 'Pendiente',
         classification: 'Comunicación',
+        mailboxId: input.mailboxId ?? 'personal',
       };
 
       data.communications.unshift(communication);

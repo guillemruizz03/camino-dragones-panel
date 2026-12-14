@@ -1,4 +1,4 @@
-import { DEMO_TODAY } from '@/lib/constants';
+import { getCurrentISODate } from '@/lib/constants';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -100,13 +100,13 @@ export function daysBetween(fromISO: string, toISO: string): number {
   );
 }
 
-export function daysUntil(iso: string, today: string = DEMO_TODAY): number {
+export function daysUntil(iso: string, today: string = getCurrentISODate()): number {
   return daysBetween(today, iso);
 }
 
 export function relativeDaysLabel(
   iso: string,
-  today: string = DEMO_TODAY,
+  today: string = getCurrentISODate(),
 ): string {
   if (!hasValidISODate(iso)) return 'Sin fecha';
 
@@ -120,7 +120,7 @@ export function relativeDaysLabel(
 export function isWithinDays(
   iso: string,
   days: number,
-  today: string = DEMO_TODAY,
+  today: string = getCurrentISODate(),
 ): boolean {
   const difference = daysUntil(iso, today);
   return difference >= 0 && difference <= days;

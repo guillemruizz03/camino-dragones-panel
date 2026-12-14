@@ -14,7 +14,13 @@ export function getRepository(): DataRepository {
     return repository;
   }
 
-  const source = process.env.DATA_SOURCE ?? 'demo';
+  const source = process.env.DATA_SOURCE;
+
+  if (!source) {
+    throw new Error(
+      'Falta DATA_SOURCE. Configura explícitamente "supabase" o "demo" en el servidor.',
+    );
+  }
 
   if (source === 'demo') {
     repository = createDemoRepository();

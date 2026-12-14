@@ -69,6 +69,7 @@ Cuerpo esperado:
   "receivedAt": "2026-12-14T09:30:00.000Z",
   "webLink": "https://mail.google.com/mail/u/0/#inbox/...",
   "gmailThreadId": "thread-id",
+  "mailboxId": "personal",
   "permitCode": "DEMO-2027-001"
 }
 ```
@@ -80,29 +81,41 @@ Reglas:
   `duplicate: true` y no crea otro registro.
 - `permitCode` es opcional y solo se usa si el flujo ya lo conoce. El panel no
   inventa organismos ni expedientes.
+- `mailboxId` puede ser `personal` o `corporate`; permite separar las dos
+  bandejas. Si falta, la entrada actual se asigna a la cuenta personal.
+- La pertenencia de la bandeja se guarda en los metadatos de comunicación de
+  `demo_audit_events`; no requiere añadir columnas ni ejecutar una migración.
 - El endpoint exige `INBOUND_WEBHOOK_TOKEN`. Sin la variable responde `503`.
 - No se registra ni se devuelve el token.
 - No se envían correos ni se ejecutan automatizaciones.
 
 ### Configurar n8n
 
-1. Importar `docs/n8n/gmail-to-panel.json` en n8n.
-2. Crear una credencial OAuth2 de Gmail para la cuenta de pruebas y asignarla
-   al nodo **Gmail Trigger**.
-3. Definir en el entorno de n8n:
+1. Crear en Gmail la etiqueta `CAMINO_DRAGONES_REVISAR` y asignarla solo a los
+   mensajes que se quieran procesar. El flujo importado queda filtrado por esa
+   etiqueta y por `is:unread`; no lee la bandeja completa.
+2. Importar `docs/n8n/gmail-to-panel.json` en n8n.
+3. Crear una credencial OAuth2 de Gmail para la cuenta personal elegida y
+   asignarla al nodo **Gmail Trigger**. Mantener el flujo inactivo hasta haber
+   validado la cuenta y la etiqueta.
+   El flujo personal asigna `mailboxId: "personal"`. Cuando exista la cuenta
+   corporativa, se conectará con su propia credencial y enviará
+   `mailboxId: "corporate"` para que entre en la otra bandeja.
+4. Definir en el entorno de n8n:
 
    ```bash
    CAMINO_INBOUND_TOKEN=<el mismo valor que INBOUND_WEBHOOK_TOKEN>
    ```
 
-4. Ajustar la URL del nodo **Registrar en el panel**:
+5. Ajustar la URL del nodo **Registrar en el panel**:
    - n8n en Docker y panel en el equipo: `http://host.docker.internal:3000/api/inbound/communications`.
    - n8n en otra máquina: URL accesible del panel.
    - Producción: URL HTTPS del panel.
-5. Si n8n bloquea el acceso a `$env`, sustituir la cabecera por una
+6. Si n8n bloquea el acceso a `$env`, sustituir la cabecera por una
    credencial **Header Auth** con nombre `Authorization` y valor
    `Bearer <token>`.
-6. Activar el flujo.
+7. Probar primero con un único mensaje marcado con la etiqueta. No activar el
+   flujo hasta confirmar que se procesa el remitente y el mensaje previstos.
 
 El workflow usa `is:unread` como filtro de Gmail. El trigger marca el mensaje
 como leído según la configuración de n8n. No se crea ninguna incidencia de
@@ -124,6 +137,12 @@ comprobar la bandeja de entrada, la notificación y la asociación manual.
 ## 3. Bandeja de entrada
 
 Ruta: `/comunicaciones`.
+
+La parte superior muestra dos bandejas seleccionables: Gmail personal y Gmail
+corporativo. Las direcciones se leen de `GMAIL_PERSONAL_ADDRESS` y
+`GMAIL_CORPORATE_ADDRESS`; la segunda queda como pendiente hasta que exista y
+se autorice su credencial en n8n. Cada entrada conserva su `mailboxId` en los
+metadatos existentes y se cuenta en la bandeja correspondiente.
 
 Incluye:
 

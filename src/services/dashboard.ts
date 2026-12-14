@@ -1,6 +1,6 @@
 import 'server-only';
 import type { AuditEvent, Integration, Permit, Priority, Task } from '@/types';
-import { DEMO_TODAY, UPCOMING_WINDOW_DAYS } from '@/lib/constants';
+import { getCurrentISODate, UPCOMING_WINDOW_DAYS } from '@/lib/constants';
 import { getRepository } from '@/lib/repository';
 import { daysUntil } from '@/lib/utils/date';
 import { getIntegrationsOverview } from './integraciones';
@@ -42,6 +42,7 @@ export interface DashboardData {
 }
 
 export async function getDashboardData(): Promise<DashboardData> {
+  const today = getCurrentISODate();
   const repository = getRepository();
   const [
     permits,
@@ -64,7 +65,7 @@ export async function getDashboardData(): Promise<DashboardData> {
 
   const upcomingPermits = permits
     .filter((permit) => {
-      const remaining = daysUntil(permit.deadlineISO, DEMO_TODAY);
+      const remaining = daysUntil(permit.deadlineISO, today);
       return remaining >= 0 && remaining <= UPCOMING_WINDOW_DAYS;
     })
     .sort((a, b) => a.deadlineISO.localeCompare(b.deadlineISO));
@@ -87,7 +88,7 @@ export async function getDashboardData(): Promise<DashboardData> {
     })),
     ...meetings
       .filter((meeting) => {
-        const remaining = daysUntil(meeting.startsAt.slice(0, 10), DEMO_TODAY);
+        const remaining = daysUntil(meeting.startsAt.slice(0, 10), today);
         return (
           meeting.status === 'Programada' &&
           remaining >= 0 &&

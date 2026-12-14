@@ -5,7 +5,7 @@ import { Card, CardHeader } from '@/components/ui/card';
 import { DemoNotice } from '@/components/ui/demo-notice';
 import { PageHeader } from '@/components/ui/page-header';
 import { Progress } from '@/components/ui/progress';
-import { DEMO_TODAY, NOT_AVAILABLE } from '@/lib/constants';
+import { getCurrentISODate, NOT_AVAILABLE } from '@/lib/constants';
 import {
   formatDateTime,
   formatLongDate,
@@ -34,7 +34,7 @@ export default async function DashboardPage() {
       <PageHeader
         eyebrow="Panel de control"
         title="Resumen general"
-        description={`${formatLongDate(DEMO_TODAY)} · Expedientes, plazos y actividad administrativa.`}
+        description={`${formatLongDate(getCurrentISODate())} · Expedientes, plazos y actividad administrativa.`}
         actions={
           <span className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600">
             <span className={`size-1.5 rounded-full ${isSupabase ? 'bg-amber-500' : 'bg-slate-400'}`} aria-hidden="true" />
@@ -198,7 +198,7 @@ export default async function DashboardPage() {
           <Card>
             <CardHeader
               title="Actividad reciente"
-              description="Últimos eventos del registro de demostración"
+              description={isSupabase ? 'Últimos eventos registrados en la fuente seleccionada' : 'Últimos eventos del almacén local'}
               action={
                 <Link
                   href="/auditoria"

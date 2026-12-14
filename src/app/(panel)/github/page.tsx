@@ -49,12 +49,12 @@ export default async function GithubPage() {
       <PageHeader
         eyebrow="Integraciones"
         title="GitHub"
-        description="Preparación de la trazabilidad técnica del proyecto mediante un repositorio privado de pruebas."
+        description="Conecta el repositorio de Camino de Dragones para registrar cambios con trazabilidad."
         actions={
           <button
             type="button"
             disabled
-            title="La conexión con GitHub está deshabilitada en el entorno de demostración."
+            title="La integración requiere un repositorio y una credencial de servidor."
             className={buttonStyles('primary')}
           >
             <Github size={15} aria-hidden="true" />
@@ -64,8 +64,8 @@ export default async function GithubPage() {
       />
 
       <DemoNotice>
-        Integración no conectada. No se solicita OAuth, no se guardan tokens y
-        no se realiza ninguna llamada a la API de GitHub.
+        GitHub no está conectado: no hay repositorio configurado ni se ha
+        verificado una credencial. No se realizan llamadas a su API.
       </DemoNotice>
 
       <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
@@ -168,7 +168,7 @@ export default async function GithubPage() {
           <Card>
             <CardHeader
               title="Configuración"
-              description="Campos deshabilitados en demostración"
+              description="Pendiente de configurar el acceso al repositorio"
             />
             <div className="space-y-3 p-5">
               {[
@@ -218,7 +218,7 @@ export default async function GithubPage() {
           <Card>
             <CardHeader
               title="Qué no hace esta versión"
-              description="Límites explícitos del entorno demo"
+              description="Alcance actual de la integración"
             />
             <ul className="space-y-3 p-5 text-sm text-slate-600">
               {[

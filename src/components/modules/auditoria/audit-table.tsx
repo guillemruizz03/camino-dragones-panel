@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { DEMO_TODAY } from '@/lib/constants';
+import { getCurrentISODate } from '@/lib/constants';
 import { formatDateTime } from '@/lib/utils/date';
 
 const CATEGORY_TONE: Record<
@@ -112,7 +112,7 @@ export function AuditTable({
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `auditoria-${isDemo ? 'demo-' : ''}${DEMO_TODAY}.csv`;
+    anchor.download = `auditoria-${isDemo ? 'demo-' : ''}${getCurrentISODate()}.csv`;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();

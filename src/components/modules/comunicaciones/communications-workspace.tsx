@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  Building2,
   CalendarClock,
   Check,
   ExternalLink,
@@ -18,12 +19,14 @@ import {
   Search,
   ShieldCheck,
   Users,
+  UserRound,
   type LucideIcon,
 } from 'lucide-react';
 import type {
   Communication,
   CommunicationClassification,
   CommunicationRow,
+  MailboxId,
   MessageTemplate,
   Permit,
 } from '@/types';
@@ -76,11 +79,17 @@ export function CommunicationsWorkspace({
   permits,
   templates,
   initialMessageId,
+  mailboxes,
 }: {
   initialRows: CommunicationRow[];
   permits: Permit[];
   templates: MessageTemplate[];
   initialMessageId?: string;
+  mailboxes: {
+    personalEmail: string | null;
+    corporateEmail: string | null;
+    n8nReachable: boolean;
+  };
 }) {
   const router = useRouter();
   const draftSectionRef = useRef<HTMLDivElement | null>(null);
@@ -97,6 +106,12 @@ export function CommunicationsWorkspace({
   }, [permits]);
 
   const [rows, setRows] = useState(initialRows);
+  const [mailboxId, setMailboxId] = useState<MailboxId>(() => {
+    const requested = initialRows.find(
+      (row) => row.communication.id === initialMessageId,
+    )?.communication.mailboxId;
+    return requested ?? 'personal';
+  });
   const [tab, setTab] = useState<InboxTab>('pendientes');
   const [classificationFilter, setClassificationFilter] = useState<string>('Todas');
   const [query, setQuery] = useState('');
@@ -122,6 +137,7 @@ export function CommunicationsWorkspace({
   const [body, setBody] = useState('');
   const [replyToId, setReplyToId] = useState<string | undefined>(undefined);
   const [draftBusy, setDraftBusy] = useState(false);
+  const [geminiBusy, setGeminiBusy] = useState(false);
   const [draftFeedback, setDraftFeedback] = useState('');
 
   // Refresco periódico: los correos que llegan por n8n aparecen sin recargar.
@@ -150,17 +166,40 @@ export function CommunicationsWorkspace({
     }
   }, [rows, selectedId]);
 
+  const mailboxRows = useMemo(
+    () => rows.filter((row) => (row.communication.mailboxId ?? 'personal') === mailboxId),
+    [rows, mailboxId],
+  );
+
+  useEffect(() => {
+    if (!mailboxRows.some((row) => row.communication.id === selectedId)) {
+      setSelectedId(mailboxRows[0]?.communication.id ?? null);
+    }
+  }, [mailboxRows, selectedId]);
+
   const stats = useMemo(
     () => ({
-      total: rows.length,
-      pending: rows.filter(
+      total: mailboxRows.length,
+      pending: mailboxRows.filter(
         (row) => row.communication.reviewStatus === 'Pendiente',
       ).length,
-      reviewed: rows.filter(
+      reviewed: mailboxRows.filter(
         (row) => row.communication.reviewStatus === 'Revisada',
       ).length,
-      imported: rows.filter((row) => Boolean(row.communication.externalRef))
+      imported: mailboxRows.filter((row) => Boolean(row.communication.externalRef))
         .length,
+    }),
+    [mailboxRows],
+  );
+
+  const mailboxCounts = useMemo(
+    () => ({
+      personal: rows.filter(
+        (row) => (row.communication.mailboxId ?? 'personal') === 'personal',
+      ).length,
+      corporate: rows.filter(
+        (row) => row.communication.mailboxId === 'corporate',
+      ).length,
     }),
     [rows],
   );
@@ -168,7 +207,7 @@ export function CommunicationsWorkspace({
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();
 
-    return rows.filter((row) => {
+    return mailboxRows.filter((row) => {
       const communication = row.communication;
       const matchesTab =
         tab === 'todas' ||
@@ -201,10 +240,10 @@ export function CommunicationsWorkspace({
 
       return matchesTab && matchesClassification && matchesQuery;
     });
-  }, [rows, tab, classificationFilter, query]);
+  }, [mailboxRows, tab, classificationFilter, query]);
 
   const selectedRow =
-    rows.find((row) => row.communication.id === selectedId) ?? null;
+    mailboxRows.find((row) => row.communication.id === selectedId) ?? null;
   const selected = selectedRow?.communication ?? null;
   const selectedPermitCode =
     selected && selected.permitCode !== 'Sin expediente'
@@ -313,6 +352,29 @@ export function CommunicationsWorkspace({
     draftSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
   }
 
+  async function proposeReplyWithGemini(communication: Communication) {
+    prepareReplyDraft(communication);
+    setGeminiBusy(true);
+    setDraftFeedback('Enviando el contenido de este correo a Gemini para preparar una propuesta…');
+    try {
+      const response = await fetch('/api/communications/propose-reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ communicationId: communication.id }),
+      });
+      const data = (await response.json()) as { proposal?: string; error?: string };
+      if (!response.ok || !data.proposal) {
+        throw new Error(data.error ?? 'No se pudo generar la propuesta.');
+      }
+      setBody(data.proposal);
+      setDraftFeedback('Propuesta de Gemini lista. Revísala y guárdala manualmente; no se ha enviado.');
+    } catch (error) {
+      setDraftFeedback(error instanceof Error ? error.message : 'No se pudo generar la propuesta.');
+    } finally {
+      setGeminiBusy(false);
+    }
+  }
+
   function applyTemplate(nextTemplateId: string) {
     setTemplateId(nextTemplateId);
     const template = templates.find((item) => item.id === nextTemplateId);
@@ -348,6 +410,7 @@ export function CommunicationsWorkspace({
           subject: subject.trim(),
           body: body.trim(),
           channel: 'Correo',
+          mailboxId,
           ...(replyToId ? { replyToId } : {}),
         }),
       });
@@ -392,6 +455,77 @@ export function CommunicationsWorkspace({
 
   return (
     <>
+      <section aria-label="Cuentas de correo" className="mb-6">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">Cuentas de correo</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Bandejas separadas por cuenta. La autorización se gestiona en n8n.
+            </p>
+          </div>
+          <span className="text-xs text-slate-500">
+            {mailboxes.n8nReachable ? 'n8n disponible' : 'n8n sin conexión'}
+          </span>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setMailboxId('personal')}
+            aria-pressed={mailboxId === 'personal'}
+            className={cn(
+              'flex min-h-24 items-center justify-between gap-4 rounded-xl border bg-white px-4 py-4 text-left transition-colors',
+              mailboxId === 'personal'
+                ? 'border-brand-red ring-1 ring-brand-red/20'
+                : 'border-slate-200 hover:border-slate-300',
+            )}
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-brand-red">
+                <UserRound size={18} aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-slate-900">Gmail personal</span>
+                <span className="mt-1 block truncate text-xs text-slate-600">
+                  {mailboxes.personalEmail ?? 'Dirección personal pendiente de configurar'}
+                </span>
+                <span className="mt-1 block text-xs text-emerald-700">Credencial autorizada en n8n</span>
+              </span>
+            </span>
+            <Badge tone="info" className="shrink-0 tabular-nums">{mailboxCounts.personal}</Badge>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMailboxId('corporate')}
+            aria-pressed={mailboxId === 'corporate'}
+            className={cn(
+              'flex min-h-24 items-center justify-between gap-4 rounded-xl border bg-white px-4 py-4 text-left transition-colors',
+              mailboxId === 'corporate'
+                ? 'border-brand-red ring-1 ring-brand-red/20'
+                : 'border-slate-200 hover:border-slate-300',
+            )}
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                <Building2 size={18} aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-slate-900">Gmail corporativo</span>
+                <span className="mt-1 block truncate text-xs text-slate-600">
+                  {mailboxes.corporateEmail ?? 'Pendiente de conectar'}
+                </span>
+                <span className="mt-1 block text-xs text-slate-500">
+                  {mailboxes.corporateEmail ? 'Cuenta configurada' : 'Se añadirá cuando exista la cuenta'}
+                </span>
+              </span>
+            </span>
+            <Badge tone={mailboxes.corporateEmail ? 'info' : 'neutral'} className="shrink-0 tabular-nums">
+              {mailboxCounts.corporate}
+            </Badge>
+          </button>
+        </div>
+      </section>
+
       <section aria-label="Resumen de comunicaciones" className="mb-6 grid grid-cols-2 divide-y divide-slate-200 border-y border-slate-200 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         {[
           { label: 'Pendientes de revisión', value: stats.pending, tone: 'warning' as const },
@@ -471,7 +605,11 @@ export function CommunicationsWorkspace({
           {filtered.length === 0 ? (
             <EmptyState
               title="No hay mensajes que coincidan"
-              description="Cambia la pestaña, la clasificación o prueba otra búsqueda."
+              description={
+                mailboxId === 'corporate' && !mailboxes.corporateEmail
+                  ? 'La cuenta corporativa aún no está conectada. Esta bandeja quedará separada cuando se autorice en n8n.'
+                  : 'Cambia la pestaña, la clasificación o prueba otra búsqueda.'
+              }
             />
           ) : (
             <ul className="max-h-[42vh] divide-y divide-slate-100 overflow-y-auto sm:max-h-[50vh] xl:max-h-[70vh]">
@@ -821,13 +959,22 @@ export function CommunicationsWorkspace({
                         : 'Aprobar borrador (revisión humana)'}
                     </Button>
                   ) : (
-                    <Button
-                      variant="secondary"
-                      onClick={() => prepareReplyDraft(selected)}
-                    >
-                      <Reply size={15} aria-hidden="true" />
-                      Preparar borrador de respuesta
-                    </Button>
+                    <>
+                      <Button
+                        variant="secondary"
+                        onClick={() => prepareReplyDraft(selected)}
+                      >
+                        <Reply size={15} aria-hidden="true" />
+                        Preparar borrador de respuesta
+                      </Button>
+                      <Button
+                        disabled={geminiBusy || !selected.body?.trim()}
+                        onClick={() => proposeReplyWithGemini(selected)}
+                        title={!selected.body?.trim() ? 'Este correo no tiene cuerpo de texto disponible.' : undefined}
+                      >
+                        {geminiBusy ? 'Preparando propuesta…' : 'Proponer respuesta con Gemini'}
+                      </Button>
+                    </>
                   )}
                 </div>
 

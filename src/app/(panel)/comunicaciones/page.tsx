@@ -33,8 +33,8 @@ export default async function ComunicacionesPage({
 
       <DemoNotice>
         {isSupabase
-          ? `Fuente Supabase seleccionada · credenciales ${runtime.supabaseConfigured ? 'presentes' : 'pendientes'}. n8n ${runtime.n8nReachable ? 'responde al healthcheck' : 'no responde al healthcheck'}; token de ingesta ${runtime.inboundWebhookConfigured ? 'presente' : 'pendiente'}. Esto no verifica Gmail ni el estado de los workflows; no se envían correos.`
-          : `Modo demo local · los mensajes se guardan en el almacén local. n8n ${runtime.n8nReachable ? 'responde al healthcheck' : 'no responde al healthcheck'}; token de ingesta ${runtime.inboundWebhookConfigured ? 'presente' : 'pendiente'}. No se envían correos.`}
+          ? `Fuente Supabase seleccionada · credenciales ${runtime.supabaseConfigured ? 'presentes' : 'pendientes'}. n8n ${runtime.n8nReachable ? 'responde al healthcheck' : 'no responde al healthcheck'}; token de ingesta ${runtime.inboundWebhookConfigured ? 'presente' : 'pendiente'}. Gemini API: ${runtime.geminiApiKeyConfigured ? 'clave presente (servicio no verificado)' : 'clave pendiente'}. Al solicitar una propuesta, el cuerpo de ese correo se envía a Gemini; no se envían respuestas.`
+          : `Modo demo local · los mensajes se guardan en el almacén local. n8n ${runtime.n8nReachable ? 'responde al healthcheck' : 'no responde al healthcheck'}; token de ingesta ${runtime.inboundWebhookConfigured ? 'presente' : 'pendiente'}. Gemini API: ${runtime.geminiApiKeyConfigured ? 'clave presente (servicio no verificado)' : 'clave pendiente'}. Al solicitar una propuesta, el cuerpo de ese correo se envía a Gemini; no se envían respuestas.`}
       </DemoNotice>
 
       <CommunicationsWorkspace
@@ -42,6 +42,11 @@ export default async function ComunicacionesPage({
         permits={permits}
         templates={templates}
         initialMessageId={params.mensaje}
+        mailboxes={{
+          personalEmail: runtime.personalGmailAddress,
+          corporateEmail: runtime.corporateGmailAddress,
+          n8nReachable: runtime.n8nReachable,
+        }}
       />
     </>
   );

@@ -20,6 +20,7 @@ export type {
   CommunicationStatus,
   DraftCommunicationInput,
   InboundCommunicationInput,
+  MailboxId,
   MessageTemplate,
 } from './comunicacion';
 export type {

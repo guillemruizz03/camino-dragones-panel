@@ -53,6 +53,7 @@ export const inboundCommunicationSchema = z
     receivedAt: isoDateTimeSchema.optional(),
     webLink: z.string().trim().url('se esperaba un enlace válido').optional(),
     gmailThreadId: z.string().trim().max(500).optional(),
+    mailboxId: z.enum(['personal', 'corporate']).optional(),
     authorityId: z.string().trim().min(1).max(200).optional(),
     permitCode: z.string().trim().min(1).max(200).optional(),
     classification: classificationEnum.optional(),
@@ -89,6 +90,7 @@ export const draftCommunicationSchema = z
     body: z.string().trim().min(1, 'el mensaje es obligatorio').max(200_000),
     channel: z.string().trim().min(1).max(100).optional(),
     replyToId: z.string().trim().min(1).max(200).optional(),
+    mailboxId: z.enum(['personal', 'corporate']).optional(),
   })
   .strict();
 

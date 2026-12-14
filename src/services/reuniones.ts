@@ -1,11 +1,11 @@
 import 'server-only';
 import type { Meeting, MeetingStatus } from '@/types';
-import { DEMO_TODAY } from '@/lib/constants';
+import { getCurrentISODate } from '@/lib/constants';
 import { getRepository } from '@/lib/repository';
 import { parseMeetingInput } from '@/lib/validation/meeting';
 import { dateFromISO } from '@/lib/utils/date';
 
-const ACTOR = 'Equipo de permisos (demo)';
+const ACTOR = 'Equipo de permisos';
 
 export async function getMeetings(): Promise<Meeting[]> {
   const meetings = await getRepository().listMeetings();
@@ -75,7 +75,7 @@ export async function setMeetingStatus(
 export function upcomingMeetings(
   meetings: Meeting[],
   days = 7,
-  today = DEMO_TODAY,
+  today = getCurrentISODate(),
 ): Meeting[] {
   const todayTime = Date.parse(`${today}T00:00:00`);
   const limit = todayTime + days * 24 * 60 * 60 * 1000;

@@ -4,3 +4,9 @@ node_modules
 !.env.example
 .data
 .DS_Store
+
+# Skills de agentes y ficheros generados
+.agents/
+.aider-desk/
+skills-lock.json
+*.tsbuildinfo

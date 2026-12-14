@@ -1,16 +1,15 @@
 # Camino de Dragones · Panel de permisos
 
 Panel web en español para gestionar expedientes administrativos y permisos de
-eventos. La versión actual funciona con **datos ficticios** en modo
-demostración, pero el calendario y la bandeja de entrada ya son operativos:
-permiten crear y editar reuniones, revisar correos y asociarlos a expedientes.
+eventos. La aplicación requiere elegir la fuente de datos explícitamente y
+puede leer el proyecto Supabase configurado en el entorno local.
 
 ## Stack
 
 - Next.js 15 (App Router) y React 19
 - TypeScript estricto
 - Tailwind CSS 4
-- Supabase JS/SSR preparado, sin conexión activa
+- Supabase JS/SSR, con adaptador de servidor para las tablas existentes
 
 ## Ejecutar
 
@@ -71,16 +70,20 @@ src/
 ```
 
 Las páginas no acceden a los datos directamente. Llaman a `services`, que
-dependen de `DataRepository`. Hoy se inyecta `createDemoRepository`; el
-adaptador de Supabase ocupa el mismo contrato sin reescribir las vistas.
-El repositorio demo guarda reuniones, correos y auditoría en
-`.data/demo-store.json` para que los cambios persistan entre rutas.
+dependen de `DataRepository`. El origen se configura con `DATA_SOURCE=supabase`
+o `DATA_SOURCE=demo`; si falta la variable, la aplicación se detiene en vez de
+mostrar datos ficticios por defecto. El repositorio demo queda para desarrollo
+explícito y pruebas.
 
 ## Supabase
 
-La conexión está preparada, pero **no activa**:
+El proyecto Supabase local está configurado. Se comprobó lectura de las siete
+tablas del esquema; no se ha aplicado ninguna migración ni se han borrado o
+modificado filas en la base. El inventario actual contiene registros de prueba
+marcados como `DEMO-*`; su limpieza queda pendiente de confirmación.
 
-- `DATA_SOURCE=demo` es el valor por defecto.
+- `DATA_SOURCE` debe establecerse explícitamente; el ejemplo selecciona
+  Supabase.
 - `src/lib/supabase/client.ts` crea un cliente de navegador solo si existen las
   variables públicas.
 - `src/lib/supabase/server.ts` prepara la sesión por cookies en servidor.
@@ -115,18 +118,25 @@ Calendario y bandeja de entrada: [`docs/CALENDARIO_Y_BANDEJA.md`](docs/CALENDARI
 - Las acciones de escritura y los envíos se habilitarán con autenticación,
   autorización y aprobación humana.
 
-## Límites de la demostración
+## Estado actual de integraciones
 
-- No hay conexión real con Supabase, Gmail, GitHub ni n8n desde el panel.
-- La integración con Gmail se hace con n8n mediante el webhook documentado;
-  requiere credenciales OAuth2 que no forman parte del repositorio.
-- No se ejecutan migraciones ni se modifica ninguna base de datos.
-- No se suben ni descargan archivos.
-- No se envían correos ni se crean ramas o pull requests.
-- No se usan servicios de pago ni APIs de IA.
-- El borrador interno de comunicación solo existe en memoria y desaparece al
-  recargar; las reuniones y los correos importados sí persisten en el almacén
-  demo.
-- La exportación CSV de auditoría se genera localmente en el navegador.
+- **Supabase:** conexión de servidor configurada y lectura verificada en las
+  siete tablas actuales. Se eliminaron los 140 registros ficticios aprobados;
+  las siete tablas quedaron vacías en la verificación posterior. No se ha
+  aplicado la migración propuesta ni probado escrituras nuevas.
+- **Gmail:** no hay credencial OAuth conectada. El workflow de n8n permanece
+  inactivo y ahora filtra por la etiqueta `CAMINO_DRAGONES_REVISAR` además de
+  mensajes sin leer. No crea borradores en Gmail ni envía respuestas todavía.
+- **n8n:** el endpoint configurado no respondió a `/healthz` en la última
+  comprobación; el daemon Docker de OrbStack tampoco estaba disponible.
+- **GitHub:** no hay repositorio configurado ni credencial de servidor; no se
+  han creado ramas ni pull requests desde el panel.
+- **Gemini:** se ha añadido una acción manual para redactar una propuesta desde
+  un correo entrante. Solo se llama al pulsar el botón; no hay procesamiento
+  automático ni envío de respuestas. La clave `GEMINI_API_KEY` y el servicio
+  aún no están verificados. El cuerpo del mensaje seleccionado se transmite a
+  Google Gemini al solicitar la propuesta.
 
-Todos los datos, organismos y referencias son ficticios.
+No publiques el panel con la clave administrativa de Supabase sin autenticación
+de usuario y revisión de permisos. La clave vive en el servidor; el modo local
+no sustituye esas protecciones.
