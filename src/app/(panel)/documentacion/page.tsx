@@ -12,12 +12,15 @@ import {
   getDocuments,
   getDocumentStats,
 } from '@/services/documentos';
+import { getProjectDocuments } from '@/services/documentacion-proyecto';
 import { DocumentsView } from '@/components/modules/documentacion/documents-view';
+import { ProjectDocuments } from '@/components/modules/documentacion/project-documents';
 
 export default async function DocumentacionPage() {
-  const [rows, checklists] = await Promise.all([
+  const [rows, checklists, projectDocuments] = await Promise.all([
     getDocuments(),
     getDocumentChecklists(),
+    getProjectDocuments(),
   ]);
   const stats = getDocumentStats(rows.map((row) => row.document));
   const isSupabase = process.env.DATA_SOURCE === 'supabase';
@@ -27,7 +30,7 @@ export default async function DocumentacionPage() {
       <PageHeader
         eyebrow="Control documental"
         title="Documentación"
-        description="Revisa el estado de los documentos obligatorios y el avance del checklist de cada expediente."
+        description="Consulta los documentos del proyecto, el estado de los documentos obligatorios y el avance del checklist de cada expediente."
         actions={
           <button
             type="button"
@@ -43,9 +46,14 @@ export default async function DocumentacionPage() {
 
       <DemoNotice>
         {isSupabase
-          ? 'Fuente Supabase seleccionada. Este módulo permite consultar estados, pero no carga ni descarga archivos.'
-          : 'Entorno demo: los estados documentales son ficticios. Este módulo no carga ni descarga archivos.'}
+          ? 'Fuente Supabase seleccionada. Los documentos por expediente se pueden consultar, pero no se cargan ni descargan sus archivos.'
+          : 'Entorno demo: los estados documentales por expediente son ficticios y no se cargan ni descargan sus archivos.'}
       </DemoNotice>
+
+      <ProjectDocuments
+        documents={projectDocuments.documents}
+        attachments={projectDocuments.attachments}
+      />
 
       <section aria-label="Resumen documental" className="mb-6 grid grid-cols-2 divide-y divide-slate-200 border-y border-slate-200 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         {[

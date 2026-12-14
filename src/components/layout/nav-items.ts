@@ -5,6 +5,7 @@ import {
   FolderOpen,
   Github,
   LayoutDashboard,
+  ListChecks,
   MessageSquare,
   ScrollText,
   Workflow,
@@ -39,8 +40,14 @@ export const NAV_ITEMS: NavItem[] = [
   {
     href: '/documentacion',
     label: 'Documentación',
-    description: 'Checklist documental',
+    description: 'Documentos y checklist',
     icon: FileText,
+  },
+  {
+    href: '/estrategia',
+    label: 'Estrategia 2027',
+    description: 'To-do de permisos 2027',
+    icon: ListChecks,
   },
   {
     href: '/comunicaciones',
